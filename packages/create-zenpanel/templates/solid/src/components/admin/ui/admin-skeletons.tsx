@@ -38,6 +38,7 @@ export function AdminTableSkeleton(props: { rows?: number; label?: string }) {
 /** Skeleton matching the dashboard layout (hero, stat cards, chart, side panel). */
 export function AdminDashboardSkeleton() {
   const eight = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const six = [1, 2, 3, 4, 5, 6];
   return (
     <div class="admin-content space-y-5" role="status" aria-live="polite" aria-busy="true">
       <span class="sr-only">Loading dashboard…</span>

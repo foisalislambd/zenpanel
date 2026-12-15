@@ -48,7 +48,7 @@ const demoStats = {
   unreadMessages: adminConversations.filter((c) => c.unread > 0).length,
   totalProjects: adminProjects.length,
   newsletterSubscribers: adminNewsletter.filter((s) => s.status === "published").length,
-  publishedPosts: adminBlogPosts.filter((p) => p.status === "published").length
+  publishedPosts: adminBlogPosts.filter((p) => p.status === "published").length,
   totalServices: adminServices.length,
   totalProducts: adminProducts.length,
   totalCategories: adminCategories.length,
