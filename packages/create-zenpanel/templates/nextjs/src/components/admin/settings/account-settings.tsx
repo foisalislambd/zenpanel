@@ -65,7 +65,7 @@ export function AccountSettings() {
       return;
     }
     updateProfile({ username: username.trim(), email: email.trim() });
-    toast({ title: "Profile updated", description: "Your account details were saved." });
+    toast({ title: "Profile updated", description: "Preview only — saved for this session." });
   }
 
   return (
@@ -99,7 +99,7 @@ export function AccountSettings() {
             <input
               id="settings-username"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => { setUsername(e.target.value); setErrors((f) => ({ ...f, username: undefined })); }}
               autoComplete="username"
               aria-invalid={Boolean(errors.username)}
               aria-describedby={fieldDescribedBy("settings-username", errors.username)}
@@ -111,7 +111,7 @@ export function AccountSettings() {
               id="settings-email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); setErrors((f) => ({ ...f, email: undefined })); }}
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={fieldDescribedBy("settings-email", errors.email)}
@@ -162,7 +162,7 @@ export function SecuritySettings() {
     setCurrent("");
     setNext("");
     setConfirm("");
-    toast({ title: "Password updated", description: "Use your new password next time you sign in." });
+    toast({ title: "Password not changed", description: "Preview only — connect your API to change passwords." });
   }
 
   const field = (key: "current" | "next" | "confirm", label: string, value: string, set: (v: string) => void, hint?: string) => (
@@ -171,7 +171,7 @@ export function SecuritySettings() {
         id={`security-${key}`}
         type={show ? "text" : "password"}
         value={value}
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => { set(e.target.value); setErrors((f) => ({ ...f, [key]: undefined })); }}
         autoComplete={key === "current" ? "current-password" : "new-password"}
         aria-invalid={Boolean(errors[key])}
         aria-describedby={fieldDescribedBy(`security-${key}`, errors[key], hint)}

@@ -43,10 +43,10 @@ export function AdminPagination({
   const end = Math.min(page * pageSize, total);
   const items = pageWindow(page, pageCount);
   const button =
-    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+    "inline-flex h-10 min-w-10 items-center justify-center rounded-lg px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
   const idle =
     "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5";
-  const active = "bg-brand-500 text-white shadow-sm shadow-brand-500/20";
+  const active = "bg-brand-500 text-white";
 
   return (
     <nav
@@ -68,7 +68,7 @@ export function AdminPagination({
               id={sizeId}
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+              className="h-10 rounded-lg border border-gray-200 bg-white px-2 text-base text-gray-700 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none sm:text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
             >
               {ADMIN_PAGE_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
@@ -91,7 +91,7 @@ export function AdminPagination({
         </button>
         {items.map((item, index) =>
           item === "ellipsis" ? (
-            <span key={`ellipsis-${index}`} className="px-1 text-sm text-gray-400" aria-hidden>
+            <span key={`ellipsis-${index}`} className="px-1 text-sm text-gray-500" aria-hidden>
               …
             </span>
           ) : (

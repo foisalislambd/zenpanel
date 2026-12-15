@@ -50,7 +50,7 @@ export function DashboardSidebar({ usersByProvider, totalUsers }: Props) {
               <li key={link.href}>
                 <Link
                   to={link.href}
-                  className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
+                  className="flex min-h-10 items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-gray-400" />
                   <span className="min-w-0 flex-1">{link.name}</span>
@@ -66,7 +66,7 @@ export function DashboardSidebar({ usersByProvider, totalUsers }: Props) {
         <DashboardSectionHeader title="Users by provider" />
         <div className="space-y-3.5 px-5 py-4">
           {providers.map(([provider, count]) => {
-            const pct = totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0;
+            const pct = totalUsers > 0 ? Math.min(100, Math.max(0, Math.round((count / totalUsers) * 100))) : 0;
             return (
               <div key={provider}>
                 <div className="mb-1 flex items-center justify-between text-sm">
@@ -76,7 +76,14 @@ export function DashboardSidebar({ usersByProvider, totalUsers }: Props) {
                     <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">{pct}%</span>
                   </span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                <div
+                  className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"
+                  role="progressbar"
+                  aria-label={`${provider} share`}
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
                   <div
                     className={`h-full rounded-full ${providerColors[provider] ?? "bg-gray-400"}`}
                     style={{ width: `${pct}%` }}

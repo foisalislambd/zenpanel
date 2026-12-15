@@ -7,12 +7,14 @@ export function formatCurrency(amount: number, currency = "USD") {
 }
 
 export function formatNumber(value: unknown): string {
-  return typeof value === "number" ? value.toLocaleString() : "-";
+  return typeof value === "number" && Number.isFinite(value) ? value.toLocaleString() : "-";
 }
 
 /** Compact relative time, e.g. "5m ago", "3h ago", "2d ago". */
 export function formatRelativeTime(iso: string, now = Date.now()) {
-  const diff = Math.max(0, now - new Date(iso).getTime());
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "-";
+  const diff = Math.max(0, now - time);
   const min = Math.round(diff / 60_000);
   if (min < 1) return "just now";
   if (min < 60) return `${min}m ago`;
@@ -23,5 +25,7 @@ export function formatRelativeTime(iso: string, now = Date.now()) {
 }
 
 export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }

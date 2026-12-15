@@ -23,7 +23,12 @@ export default function AdminMessagesPage() {
   const [conversations, setConversations] = usePreviewCollection<AdminConversation>("messages", adminConversations);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = activeId ? (drafts[activeId] ?? "") : "";
+  const setDraft = (value: string) => {
+    if (!activeId) return;
+    setDrafts((prev) => ({ ...prev, [activeId]: value }));
+  };
   const threadEndRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
 
@@ -31,9 +36,12 @@ export default function AdminMessagesPage() {
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const sorted = [...conversations].sort(
-      (a, b) => new Date(b.messages.at(-1)!.sentAt).getTime() - new Date(a.messages.at(-1)!.sentAt).getTime(),
-    );
+    const lastTime = (c: AdminConversation) => {
+      const t = c.messages.at(-1)?.sentAt;
+      const ms = t ? new Date(t).getTime() : 0;
+      return Number.isNaN(ms) ? 0 : ms;
+    };
+    const sorted = [...conversations].sort((a, b) => lastTime(b) - lastTime(a));
     if (!q) return sorted;
     return sorted.filter((c) =>
       [c.name, c.email, c.subject, ...c.messages.map((m) => m.body)].join(" ").toLowerCase().includes(q),
@@ -44,9 +52,16 @@ export default function AdminMessagesPage() {
     threadEndRef.current?.scrollIntoView({ block: "end" });
   }, [activeId, active?.messages.length]);
 
+  // Composer auto-grows with the draft (per thread).
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [draft, activeId]);
+
   function openConversation(id: string) {
     setActiveId(id);
-    setDraft("");
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
   }
 
@@ -65,7 +80,7 @@ export default function AdminMessagesPage() {
       ),
     );
     setDraft("");
-    toast({ title: "Reply sent", description: `Your message to ${active.name} was delivered.` });
+    toast({ title: "Reply added", description: `Preview only — nothing was sent to ${active.name}.` });
     composerRef.current?.focus();
   }
 
@@ -89,14 +104,14 @@ export default function AdminMessagesPage() {
               </p>
             </div>
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search messages…"
                 aria-label="Search messages"
-                className="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-transparent dark:text-white"
+                className="h-11 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-base text-gray-900 placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none sm:h-10 sm:text-sm dark:border-gray-700 dark:bg-transparent dark:text-white"
               />
             </div>
           </div>
@@ -115,7 +130,7 @@ export default function AdminMessagesPage() {
               </li>
             ) : (
               list.map((c) => {
-                const last = c.messages.at(-1)!;
+                const last = c.messages.at(-1);
                 const selected = c.id === activeId;
                 return (
                   <li key={c.id}>
@@ -136,17 +151,18 @@ export default function AdminMessagesPage() {
                           <span className={cn("truncate text-sm text-gray-900 dark:text-white", c.unread ? "font-semibold" : "font-medium")}>
                             {c.name}
                           </span>
-                          <time dateTime={last.sentAt} className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
-                            {formatRelativeTime(last.sentAt)}
-                          </time>
+                          {last && (
+                            <time dateTime={last.sentAt} className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                              {formatRelativeTime(last.sentAt)}
+                            </time>
+                          )}
                         </span>
                         <span className={cn("mt-0.5 block truncate text-sm", c.unread ? "font-medium text-gray-800 dark:text-gray-200" : "text-gray-600 dark:text-gray-300")}>
                           {c.subject}
                         </span>
                         <span className="mt-0.5 flex items-center gap-2">
                           <span className="min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400">
-                            {last.from === "admin" ? "You: " : ""}
-                            {last.body}
+                            {last ? `${last.from === "admin" ? "You: " : ""}${last.body}` : "No messages yet"}
                           </span>
                           {c.unread > 0 && (
                             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-semibold text-white">
@@ -182,7 +198,7 @@ export default function AdminMessagesPage() {
                 <button
                   type="button"
                   onClick={() => setActiveId(null)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
                   aria-label="Back to inbox"
                 >
                   <ArrowLeft className="h-5 w-5" aria-hidden />
@@ -195,6 +211,11 @@ export default function AdminMessagesPage() {
                 </div>
               </header>
               <div className="admin-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-5" role="log" aria-live="polite">
+                {active.messages.length === 0 && (
+                  <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    No messages in this thread yet.
+                  </p>
+                )}
                 {active.messages.map((m) => (
                   <div key={m.id} className={cn("flex", m.from === "admin" ? "justify-end" : "justify-start")}>
                     <div
@@ -229,18 +250,19 @@ export default function AdminMessagesPage() {
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return;
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
                         e.currentTarget.form?.requestSubmit();
                       }
                     }}
                     placeholder={`Reply to ${active.name.split(" ")[0]}…`}
-                    className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+                    className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none sm:text-sm dark:text-white"
                   />
                   <button
                     type="submit"
                     disabled={!draft.trim()}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="Send reply"
                   >
                     <SendHorizontal className="h-4 w-4" aria-hidden />

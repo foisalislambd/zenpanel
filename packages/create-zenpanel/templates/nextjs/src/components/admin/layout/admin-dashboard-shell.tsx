@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminGuard } from "@/components/admin/auth/admin-guard";
-import { AdminChatPanel } from "@/components/admin/chat/admin-chat-panel";
+import { AdminLoading } from "@/components/admin/ui/admin-loading";
 import { AdminChatRouteBridge } from "@/components/admin/chat/admin-chat-route-bridge";
 import { AdminBackdrop } from "@/components/admin/layout/admin-backdrop";
 import { AdminHeader } from "@/components/admin/layout/admin-header";
@@ -13,8 +13,18 @@ import {
   useAdminSidebar,
 } from "@/context/admin-sidebar-context";
 import { cn } from "@/lib/cn";
+import { matchAdminNavItem } from "@/lib/admin-nav";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import dynamic from "next/dynamic";
+import { Suspense, useEffect, useRef } from "react";
+
+const AdminChatPanel = dynamic(
+  () =>
+    import("@/components/admin/chat/admin-chat-panel").then((m) => ({
+      default: m.AdminChatPanel,
+    })),
+  { ssr: false },
+);
 
 export function AdminDashboardShell({
   children,
@@ -25,6 +35,16 @@ export function AdminDashboardShell({
   const isFullBleedPage = pathname === "/admin/messages";
   const { isExpanded, isDesktop } = useAdminSidebar();
   const { isOpen: isChatOpen, isDesktop: isChatDesktop } = useAdminChatPanel();
+  const mainRef = useRef<HTMLElement>(null);
+  const prevPathRef = useRef(pathname);
+  const navItem = matchAdminNavItem(pathname ?? "/admin");
+
+  useEffect(() => {
+    if (prevPathRef.current === pathname) return;
+    prevPathRef.current = pathname;
+    mainRef.current?.scrollTo({ top: 0 });
+    mainRef.current?.focus({ preventScroll: true });
+  }, [pathname]);
 
   const sidebarWidth = isDesktop
     ? isExpanded
@@ -54,7 +74,11 @@ export function AdminDashboardShell({
         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <AdminHeader />
+            <p className="sr-only" aria-live="polite">
+              {navItem?.name ?? "Admin"}
+            </p>
             <main
+              ref={mainRef}
               id="admin-main"
               tabIndex={-1}
               className={cn(
@@ -70,9 +94,16 @@ export function AdminDashboardShell({
                     : "px-3 py-4 sm:px-4 sm:py-5",
                 )}
               >
-                <div className={cn("w-full", isFullBleedPage && "min-h-0 flex-1")}>
+                <div
+                  className={cn(
+                    "mx-auto w-full max-w-[1600px]",
+                    isFullBleedPage && "flex min-h-0 max-w-none flex-1 flex-col",
+                  )}
+                >
                   {/* Pages read search params (?new=1, ?tab=) on the client. */}
-                  <Suspense>{children}</Suspense>
+                  <Suspense fallback={<AdminLoading message="Loading…" />}>
+                    {children}
+                  </Suspense>
                 </div>
               </div>
             </main>

@@ -4,19 +4,37 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101828" />
     <title>ZenPanel - Admin Demo</title>
     <meta
       name="description"
-      content="Admin UI/UX kit - layouts and sample data only. No backend."
+      content="ZenPanel admin UI shell for Preact + Vite: layouts, components and sample data only. No backend."
     />
+    <script>
+      // Pre-paint theme: honour the stored choice (zenpanel-theme), else system.
+      (function () {
+        try {
+          var stored = localStorage.getItem("zenpanel-theme");
+          var dark =
+            stored === "dark" ||
+            ((stored !== "light" ) &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
+    <noscript>ZenPanel needs JavaScript enabled to run this admin preview.</noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

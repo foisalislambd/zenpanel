@@ -17,7 +17,7 @@ import { formatDate } from "@/lib/format";
 import { ADMIN_PAGE_SIZE, slicePage } from "@/lib/pagination";
 import { compareValues, downloadCsv, nextSort, type SortState } from "@/lib/sort";
 import { Download, Inbox, Search, SearchX, X } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "@/hooks/use-url-search-params";
 
 type StatusFilter = "all" | AdminResourceStatus;
@@ -132,11 +132,29 @@ export function ResourcePage({
     setPage(1);
   }
 
+
+  // Same-page ?new=1 (command palette / dashboard quick action) opens the
+  // editor reactively; strip the param so refresh/back doesn't reopen it.
+  const wantsNew = searchParams.get("new") === "1";
+  const [handledNew, setHandledNew] = useState(false);
+  if (wantsNew && !handledNew) {
+    setHandledNew(true);
+    setEditing("new");
+  }
+  if (!wantsNew && handledNew) setHandledNew(false);
+  useEffect(() => {
+    if (!wantsNew) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [wantsNew, searchParams, setSearchParams]);
+
   function closeEditor() {
     setEditing(null);
     if (searchParams.has("new")) {
-      searchParams.delete("new");
-      setSearchParams(searchParams, { replace: true });
+      const next = new URLSearchParams(searchParams);
+      next.delete("new");
+      setSearchParams(next, { replace: true });
     }
   }
 
@@ -147,6 +165,8 @@ export function ResourcePage({
           ? await onCreate(input)
           : { id: previewId(label.slice(0, 3)), updatedAt: new Date().toISOString(), ...input };
         setItems((prev) => [created, ...prev]);
+        // Clear search/filters so the new item is actually visible.
+        setQuery("");
         setStatusFilter("all");
         setPage(1);
         toast({ title: `${capitalize(label)} created`, description: `“${created.title}” was added.` });
@@ -220,7 +240,7 @@ export function ResourcePage({
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full max-w-md">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden />
           <input
             type="search"
             value={query}
@@ -229,7 +249,7 @@ export function ResourcePage({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-11 pl-10 text-base text-gray-900 outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 sm:text-sm dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             aria-label={`Search ${plural}`}
           />
           {query && (
@@ -239,7 +259,7 @@ export function ResourcePage({
                 setQuery("");
                 setPage(1);
               }}
-              className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -264,7 +284,7 @@ export function ResourcePage({
       <div className="admin-card w-full overflow-hidden">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-16 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">
               {items.length === 0 ? <Inbox className="h-6 w-6" aria-hidden /> : <SearchX className="h-6 w-6" aria-hidden />}
             </span>
             <p className="mt-4 text-base font-semibold text-gray-900 dark:text-white">
@@ -492,6 +512,7 @@ function ResourceEditor({
   const [meta, setMeta] = useState(item?.meta ?? "");
   const [errors, setErrors] = useState<{ title?: string; meta?: string }>({});
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const formId = `resource-form-${label}`;
 
   function validate() {
@@ -507,16 +528,19 @@ function ResourceEditor({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (savingRef.current) return;
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length > 0) {
       document.getElementById(`${formId}-${next.title ? "title" : "meta"}`)?.focus();
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       await onSave({ title: titleValue.trim(), status, meta: meta.trim() || undefined });
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -544,7 +568,7 @@ function ResourceEditor({
             id={`${formId}-title`}
             data-autofocus
             value={titleValue}
-            onChange={(e) => setTitleValue(e.target.value)}
+            onChange={(e) => { setTitleValue(e.target.value); setErrors((f) => ({ ...f, title: undefined })); }}
             aria-invalid={Boolean(errors.title)}
             aria-describedby={fieldDescribedBy(`${formId}-title`, errors.title)}
             aria-required
@@ -577,9 +601,9 @@ function ResourceEditor({
           <input
             id={`${formId}-meta`}
             value={meta}
-            onChange={(e) => setMeta(e.target.value)}
+            onChange={(e) => { setMeta(e.target.value); setErrors((f) => ({ ...f, meta: undefined })); }}
             aria-invalid={Boolean(errors.meta)}
-            aria-describedby={fieldDescribedBy(`${formId}-meta`, errors.meta, "hint")}
+            aria-describedby={fieldDescribedBy(`${formId}-meta`, errors.meta, "Optional - shown in the table (max 160 characters).")}
             className={cn(adminInputClass, errors.meta && adminInputErrorClass)}
           />
         </AdminFormField>
