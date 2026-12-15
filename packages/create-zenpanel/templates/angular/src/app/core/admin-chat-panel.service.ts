@@ -1,7 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
 export const CHAT_PANEL_WIDTH = 400;
-export const CHAT_DESKTOP_BREAKPOINT = 1024;
+/** Below xl the chat is a modal overlay; at xl+ it pushes the layout. */
+export const CHAT_DESKTOP_BREAKPOINT = 1280;
 
 export type AdminChatMessage = {
   id: string;

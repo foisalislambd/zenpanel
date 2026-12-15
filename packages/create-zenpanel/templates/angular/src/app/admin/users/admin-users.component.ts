@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, input, signal, type WritableSignal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal, type WritableSignal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminPageHeaderComponent } from '@/app/admin/layout/admin-page-header.component';
 import { AdminAddButtonComponent } from '@/app/admin/ui/admin-add-button.component';
@@ -24,7 +25,7 @@ import {
   type UserSortKey,
   type UserStatusFilter,
 } from '@/app/lib/admin-resources';
-import { formatDate } from '@/app/lib/format';
+import { formatDate, formatDateTime } from '@/app/lib/format';
 import { ADMIN_PAGE_SIZE, slicePage } from '@/app/lib/pagination';
 import { downloadCsv, nextSort, type SortState } from '@/app/lib/sort';
 import { IconComponent } from '@/app/shared/icon.component';
@@ -69,19 +70,19 @@ const statusOptions: AdminFilterOption[] = [
 
       <div class="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div class="relative w-full max-w-md">
-          <app-icon name="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400" />
+          <app-icon name="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-500" />
           <input
             type="search"
             [value]="query()"
             (input)="setQuery($any($event.target).value)"
             placeholder="Search name, email, phone, IP..."
-            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-11 pl-10 text-base text-gray-900 sm:text-sm placeholder:text-gray-500 focus:border-brand-300 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             aria-label="Search users"
           />
           @if (query()) {
             <button
               type="button"
-              class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
               (click)="setQuery('')"
             >
@@ -110,7 +111,7 @@ const statusOptions: AdminFilterOption[] = [
       <div class="admin-card w-full overflow-hidden">
         @if (filtered().length === 0) {
           <div class="flex flex-col items-center px-6 py-16 text-center">
-            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500">
+            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">
               <app-icon name="search-x" [size]="24" />
             </span>
             <p class="mt-4 text-base font-semibold text-gray-900 dark:text-white">
@@ -232,8 +233,8 @@ const statusOptions: AdminFilterOption[] = [
             </dl>
           </div>
         }
-        <button dialogFooter type="button" class="admin-btn admin-btn-danger-ghost" (click)="deleting.set(selected())">Delete</button>
-        <button dialogFooter type="button" class="admin-btn admin-btn-secondary" (click)="banning.set(selected())">
+        <button dialogFooter type="button" class="admin-btn admin-btn-danger-ghost" (click)="deleteFromDrawer()">Delete</button>
+        <button dialogFooter type="button" class="admin-btn admin-btn-secondary" (click)="banFromDrawer()">
           @if (selected()?.status === 'banned') {
             <app-icon name="shield-check" [size]="16" /> Reactivate
           } @else {
@@ -293,6 +294,7 @@ export class AdminUsersComponent implements OnInit {
   private readonly toaster = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   private collection!: WritableSignal<PortalUserRow[]>;
   readonly users = computed(() => this.collection());
@@ -336,7 +338,19 @@ export class AdminUsersComponent implements OnInit {
 
   ngOnInit(): void {
     this.collection = this.store.collection('users', this.initialUsers());
-    if (this.route.snapshot.queryParamMap.get('new') === '1') this.editing.set('new');
+    // Reactive: palette/quick-action links can add ?new=1 while already here.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        if (params.get('new') !== '1') return;
+        this.editing.set('new');
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { new: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
   }
 
   view(user: PortalUserRow): () => void {
@@ -353,7 +367,7 @@ export class AdminUsersComponent implements OnInit {
       { label: 'Phone', value: dash(user.phone) },
       { label: 'Email verified', value: user.emailVerified ? 'Yes' : 'No' },
       { label: 'Last IP', value: dash(user.lastIp) },
-      { label: 'Joined', value: new Date(user.createdAt).toLocaleString() },
+      { label: 'Joined', value: formatDateTime(user.createdAt) },
       { label: 'User ID', value: user.id },
     ];
   }
@@ -373,6 +387,16 @@ export class AdminUsersComponent implements OnInit {
     this.statusFilter.set('all');
     this.providerFilter.set('all');
     this.page.set(1);
+  }
+
+  deleteFromDrawer(): void {
+    this.deleting.set(this.selected());
+    this.selectedId.set(null);
+  }
+
+  banFromDrawer(): void {
+    this.banning.set(this.selected());
+    this.selectedId.set(null);
   }
 
   closeEditor(): void {
@@ -403,13 +427,25 @@ export class AdminUsersComponent implements OnInit {
               ...input,
             };
         this.collection.update((list) => [created, ...list]);
-        this.page.set(1);
-        this.toaster.toast({ title: 'User invited', description: `An invitation was sent to ${created.email}.` });
+        this.clearFilters();
+        this.toaster.toast(
+          onCreate
+            ? { title: 'User invited', description: `An invitation was sent to ${created.email}.` }
+            : {
+                title: 'User added (preview)',
+                description: `Preview only - no invitation email was sent to ${created.email}.`,
+              },
+        );
       } else if (target) {
         const onUpdate = this.onUpdate();
         const updated = onUpdate ? await onUpdate(target, input) : { ...target, ...input };
         this.collection.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
-        this.toaster.toast({ title: 'User updated', description: `${updated.name}'s profile was saved.` });
+        this.toaster.toast({
+          title: onUpdate ? 'User updated' : 'User updated (preview)',
+          description: onUpdate
+            ? `${updated.name}'s profile was saved.`
+            : `Preview only - ${updated.name}'s changes are kept in this session.`,
+        });
       }
       this.closeEditor();
     } catch (err) {
@@ -425,7 +461,12 @@ export class AdminUsersComponent implements OnInit {
       await this.onDelete()?.(target);
       this.collection.update((list) => list.filter((u) => u.id !== target.id));
       if (this.selectedId() === target.id) this.selectedId.set(null);
-      this.toaster.toast({ title: 'User deleted', description: `${target.name} was removed.` });
+      this.toaster.toast({
+        title: this.onDelete() ? 'User deleted' : 'User deleted (preview)',
+        description: this.onDelete()
+          ? `${target.name} was removed.`
+          : `Preview only - ${target.name} is removed from this session.`,
+      });
     } catch (err) {
       this.toaster.toast({ variant: 'error', title: 'Could not delete user', description: errMsg(err) });
     }
@@ -441,8 +482,12 @@ export class AdminUsersComponent implements OnInit {
       const updated = onUpdate ? await onUpdate(target, { ...target, status }) : { ...target, status };
       this.collection.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
       this.toaster.toast({
-        title: status === 'banned' ? 'User banned' : 'User reactivated',
-        description: status === 'banned' ? `${target.name} can no longer sign in.` : `${target.name} can sign in again.`,
+        title: (status === 'banned' ? 'User banned' : 'User reactivated') + (onUpdate ? '' : ' (preview)'),
+        description: !onUpdate
+          ? `Preview only - ${target.name}'s status is kept in this session.`
+          : status === 'banned'
+            ? `${target.name} can no longer sign in.`
+            : `${target.name} can sign in again.`,
       });
     } catch (err) {
       this.toaster.toast({ variant: 'error', title: 'Could not update status', description: errMsg(err) });

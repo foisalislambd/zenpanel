@@ -18,10 +18,15 @@ export function compareValues(a: unknown, b: unknown, direction: SortDirection) 
 /** Download rows as CSV (client-side). */
 export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
   const escape = (v: string | number) => {
-    const s = String(v ?? "");
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = String(v ?? "");
+    // Neutralise spreadsheet formula injection: a text cell starting with
+    // =, +, -, @ (or tab/CR before them) would run as a formula on open.
+    // Real numbers (including negatives) are left alone.
+    if (typeof v !== "number" && /^[\t\r ]*[=+\-@]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const csv = [headers, ...rows].map((r) => r.map(escape).join(",")).join("\n");
+  // BOM so Excel reads UTF-8 correctly; CRLF per RFC 4180.
+  const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(escape).join(",")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

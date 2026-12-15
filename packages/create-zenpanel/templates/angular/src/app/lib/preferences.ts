@@ -1,3 +1,5 @@
+import { adminConfig } from "@/app/core/admin.config";
+
 /** Notification preferences (preview: persisted in localStorage). */
 export const NOTIFY_KEY = "zenpanel-notifications";
 
@@ -15,7 +17,15 @@ const DEFAULTS: NotificationPrefs = { orders: true, messages: true, weekly: fals
 
 export function readNotificationPrefs(): NotificationPrefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(NOTIFY_KEY) ?? "{}") };
+    const parsed: unknown = JSON.parse(localStorage.getItem(NOTIFY_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object") return { ...DEFAULTS };
+    const stored = parsed as Partial<Record<NotificationId, unknown>>;
+    const prefs = { ...DEFAULTS };
+    for (const { id } of NOTIFICATIONS) {
+      const value = stored[id];
+      if (typeof value === "boolean") prefs[id] = value;
+    }
+    return prefs;
   } catch {
     return { ...DEFAULTS };
   }
@@ -42,6 +52,7 @@ export function parseSettingsTab(value: string | null | undefined): SettingsTabI
   return SETTINGS_TABS.some((t) => t.id === value) ? (value as SettingsTabId) : "account";
 }
 
-export function setDocumentTitle(title?: string) {
-  if (title) document.title = `${title} · ZenPanel`;
+export function setDocumentTitle(title?: string, brand = adminConfig.brand.name) {
+  const page = title?.trim();
+  document.title = !page || page === brand ? brand : `${page} · ${brand}`;
 }

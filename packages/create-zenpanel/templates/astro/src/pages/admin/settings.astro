@@ -12,5 +12,10 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   import { renderSettingsPage } from "../../scripts/resource.js";
 
   const layout = mountAdminLayout({ title: "Settings" });
-  renderSettingsPage(document.getElementById("page-content"), { onThemeChange: () => layout?.refresh() });
+  if (layout) {
+    renderSettingsPage(document.getElementById("page-content"), {
+      onThemeChange: () => layout.refresh(),
+      onProfileChange: () => layout.refresh(),
+    });
+  }
 </script>

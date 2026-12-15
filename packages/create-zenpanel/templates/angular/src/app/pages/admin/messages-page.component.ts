@@ -32,14 +32,14 @@ import { IconComponent } from '@/app/shared/icon.component';
               </p>
             </div>
             <div class="relative">
-              <app-icon name="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400" />
+              <app-icon name="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500" />
               <input
                 type="search"
                 [value]="query()"
                 (input)="query.set($any($event.target).value)"
                 placeholder="Search messages…"
                 aria-label="Search messages"
-                class="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-transparent dark:text-white"
+                class="h-10 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:border-brand-300 dark:border-gray-700 dark:bg-transparent dark:text-white"
               />
             </div>
           </div>
@@ -112,7 +112,7 @@ import { IconComponent } from '@/app/shared/icon.component';
             <header class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
               <button
                 type="button"
-                class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
                 aria-label="Back to inbox"
                 (click)="activeId.set(null)"
               >
@@ -148,23 +148,23 @@ import { IconComponent } from '@/app/shared/icon.component';
             </div>
             <form class="shrink-0 border-t border-gray-200 p-3 dark:border-gray-800" (submit)="send($event)">
               <div
-                class="flex items-end gap-2 rounded-xl border border-gray-200 bg-gray-50 p-1.5 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-900"
+                class="flex items-end gap-2 rounded-xl border border-gray-200 bg-gray-50 p-1.5 focus-within:border-brand-400 focus-within:outline-2 focus-within:outline-brand-500 focus-within:outline-offset-2 dark:border-gray-700 dark:bg-gray-900"
               >
                 <label for="message-reply" class="sr-only">Reply to {{ conv.name }}</label>
                 <textarea
                   id="message-reply"
                   #composer
                   [value]="draft()"
-                  (input)="draft.set($any($event.target).value)"
+                  (input)="setDraft($any($event.target).value)"
                   (keydown)="onComposerKeyDown($event)"
                   rows="1"
                   [placeholder]="'Reply to ' + conv.name.split(' ')[0] + '…'"
-                  class="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+                  class="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none dark:text-white"
                 ></textarea>
                 <button
                   type="submit"
                   [disabled]="!draft().trim()"
-                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Send reply"
                 >
                   <app-icon name="send-horizontal" [size]="16" />
@@ -195,7 +195,12 @@ export class MessagesPageComponent {
   readonly conversations = this.conversationsStore.asReadonly();
   readonly activeId = signal<string | null>(null);
   readonly query = signal('');
-  readonly draft = signal('');
+  /** Draft per conversation id, so switching threads never loses a reply. */
+  readonly drafts = signal<Record<string, string>>({});
+  readonly draft = computed(() => {
+    const id = this.activeId();
+    return id ? (this.drafts()[id] ?? '') : '';
+  });
   readonly initials = initials;
   readonly rel = (iso: string) => formatRelativeTime(iso);
 
@@ -219,8 +224,13 @@ export class MessagesPageComponent {
 
   open(id: string): void {
     this.activeId.set(id);
-    this.draft.set('');
     this.conversationsStore.update((items) => items.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
+  }
+
+  setDraft(value: string): void {
+    const id = this.activeId();
+    if (!id) return;
+    this.drafts.update((d) => ({ ...d, [id]: value }));
   }
 
   send(e?: Event): void {
@@ -238,12 +248,16 @@ export class MessagesPageComponent {
           : c,
       ),
     );
-    this.draft.set('');
-    this.toaster.toast({ title: 'Reply sent', description: `Your message to ${target.name} was delivered.` });
+    this.drafts.update((d) => ({ ...d, [target.id]: '' }));
+    this.toaster.toast({
+      title: 'Reply added (preview)',
+      description: `Preview only - no message was delivered to ${target.name}.`,
+    });
     this.composer()?.nativeElement.focus();
   }
 
   onComposerKeyDown(e: KeyboardEvent): void {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       this.send();

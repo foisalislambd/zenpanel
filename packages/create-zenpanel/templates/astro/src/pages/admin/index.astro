@@ -13,6 +13,6 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   import { mountAdminLayout } from "../../scripts/layout.js";
   import { renderDashboard } from "../../scripts/dashboard.js";
 
-  mountAdminLayout({ title: "Dashboard" });
+  if (mountAdminLayout({ title: "Dashboard" }))
   renderDashboard();
 </script>

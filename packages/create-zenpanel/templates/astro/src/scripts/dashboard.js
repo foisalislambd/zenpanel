@@ -1,5 +1,5 @@
-import { adminConfig } from "./config.js";
-import { getAdmin } from "./auth.js";
+import { adminConfig, withBase } from "./config.js";
+import { getAdmin, requireAuth } from "./auth.js";
 import {
   previewFetchActivity,
   previewFetchChartData,
@@ -87,12 +87,12 @@ const fallbackActivity = {
 };
 
 const quickLinks = [
-  { name: "Manage projects", href: "/admin/projects", icon: "folder-kanban" },
-  { name: "Manage services", href: "/admin/services", icon: "briefcase" },
-  { name: "View messages", href: "/admin/messages", icon: "message-circle" },
-  { name: "Write blog post", href: "/admin/blog?new=1", icon: "newspaper" },
-  { name: "Add product", href: "/admin/products?new=1", icon: "package" },
-  { name: "Manage users", href: "/admin/users", icon: "users" },
+  { name: "Manage projects", href: withBase("/admin/projects"), icon: "folder-kanban" },
+  { name: "Manage services", href: withBase("/admin/services"), icon: "briefcase" },
+  { name: "View messages", href: withBase("/admin/messages"), icon: "message-circle" },
+  { name: "Write blog post", href: withBase("/admin/blog?new=1"), icon: "newspaper" },
+  { name: "Add product", href: withBase("/admin/products?new=1"), icon: "package" },
+  { name: "Manage users", href: withBase("/admin/users"), icon: "users" },
 ];
 
 function statusBadge(status) {
@@ -109,10 +109,8 @@ function providerBadge(provider) {
 function renderWelcome(username) {
   const name = username || adminConfig.brand.name;
   return `
-    <div class="relative overflow-hidden rounded-2xl border border-brand-200/60 bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 sm:p-6 lg:p-8 dark:border-brand-500/20">
-      <div class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" aria-hidden="true"></div>
-      <div class="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand-300/20 blur-2xl" aria-hidden="true"></div>
-      <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="rounded-2xl bg-brand-600 p-5 sm:p-6 lg:p-8">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
           <p class="text-sm font-medium text-brand-100">${escapeHtml(getGreeting())}, ${escapeHtml(name)}</p>
           <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Dashboard overview</h1>
@@ -122,11 +120,11 @@ function renderWelcome(username) {
           </p>
         </div>
         <div class="flex shrink-0 flex-wrap gap-2">
-          <a href="/admin/projects" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-600 shadow-sm transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+          <a href="${withBase("/admin/projects")}" class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-600 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
             ${icon("folder-kanban", "h-4 w-4 shrink-0 text-brand-600")}
             <span class="text-brand-600">Manage projects</span>
           </a>
-          <a href="/admin/settings" class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30">
+          <a href="${withBase("/admin/settings")}" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30">
             ${icon("settings", "h-4 w-4")}
             Settings
           </a>
@@ -136,30 +134,16 @@ function renderWelcome(username) {
   `;
 }
 
-function renderStatCard({ label, value, iconName, iconColor, iconBg, trend, hint }) {
-  const hasTrend = typeof trend === "number";
-  const up = (trend ?? 0) >= 0;
-  const meta =
-    hasTrend || hint
-      ? `<p class="mt-1 flex items-center gap-1 truncate text-xs text-gray-500 dark:text-gray-400">
-          ${
-            hasTrend
-              ? `<span class="inline-flex items-center gap-0.5 font-semibold ${up ? "text-success-600 dark:text-success-500" : "text-error-500"}">${icon(up ? "trending-up" : "trending-down", "h-3.5 w-3.5")}${up ? "+" : ""}${trend}%</span>`
-              : ""
-          }
-          ${escapeHtml(hint ?? "")}
-        </p>`
-      : "";
+function renderStatCard({ label, value, iconName, iconColor, iconBg }) {
   return `
-    <div class="admin-card overflow-hidden">
-      <div class="flex items-center justify-between gap-3 p-4">
+    <div class="admin-card h-full overflow-hidden">
+      <div class="flex h-full items-center justify-between gap-2 p-3.5">
         <div class="min-w-0">
-          <p class="truncate text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">${escapeHtml(label)}</p>
-          <p class="mt-1 text-xl font-semibold tracking-tight text-gray-900 dark:text-white sm:text-2xl">${escapeHtml(String(value))}</p>
-          ${meta}
+          <p class="truncate text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">${escapeHtml(label)}</p>
+          <p class="mt-0.5 truncate text-lg font-semibold tracking-tight text-gray-900 dark:text-white sm:text-xl">${escapeHtml(String(value))}</p>
         </div>
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${iconBg}">
-          ${icon(iconName, `h-5 w-5 ${iconColor}`)}
+        <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg min-[420px]:flex ${iconBg}">
+          ${icon(iconName, `h-[18px] w-[18px] ${iconColor}`)}
         </div>
       </div>
     </div>
@@ -168,12 +152,10 @@ function renderStatCard({ label, value, iconName, iconColor, iconBg, trend, hint
 
 function renderStatsCards(stats) {
   return `
-    <div class="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+    <div class="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
       ${renderStatCard({
         label: "Revenue",
         value: formatCurrency(stats.totalRevenue),
-        trend: stats.revenueChangePercent,
-        hint: "vs last month",
         iconName: "dollar-sign",
         iconColor: "text-brand-600 dark:text-brand-400",
         iconBg: "bg-brand-50 dark:bg-brand-500/15",
@@ -181,7 +163,6 @@ function renderStatsCards(stats) {
       ${renderStatCard({
         label: "Users",
         value: stats.totalUsers.toLocaleString(),
-        hint: `+${stats.newUsersLast7Days.toLocaleString()} this week`,
         iconName: "users",
         iconColor: "text-blue-600 dark:text-blue-400",
         iconBg: "bg-blue-50 dark:bg-blue-500/15",
@@ -189,8 +170,6 @@ function renderStatsCards(stats) {
       ${renderStatCard({
         label: "Orders (7d)",
         value: stats.newOrdersLast7Days.toLocaleString(),
-        trend: stats.ordersChangePercent,
-        hint: "vs prior week",
         iconName: "shopping-cart",
         iconColor: "text-violet-600 dark:text-violet-400",
         iconBg: "bg-violet-50 dark:bg-violet-500/15",
@@ -198,7 +177,6 @@ function renderStatsCards(stats) {
       ${renderStatCard({
         label: "Messages",
         value: stats.unreadMessages.toLocaleString(),
-        hint: "unread",
         iconName: "message-circle",
         iconColor: "text-amber-600 dark:text-amber-400",
         iconBg: "bg-amber-50 dark:bg-amber-500/15",
@@ -217,10 +195,51 @@ function renderStatsCards(stats) {
         iconColor: "text-rose-600 dark:text-rose-400",
         iconBg: "bg-rose-50 dark:bg-rose-500/15",
       })}
+      ${renderStatCard({
+        label: "Blog posts",
+        value: stats.publishedPosts.toLocaleString(),
+        iconName: "newspaper",
+        iconColor: "text-cyan-600 dark:text-cyan-400",
+        iconBg: "bg-cyan-50 dark:bg-cyan-500/15",
+      })}
+      ${renderStatCard({
+        label: "Admins",
+        value: stats.totalAdmins.toLocaleString(),
+        iconName: "shield-check",
+        iconColor: "text-indigo-600 dark:text-indigo-400",
+        iconBg: "bg-indigo-50 dark:bg-indigo-500/15",
+      })}
+      ${renderStatCard({
+        label: "Services",
+        value: stats.totalServices.toLocaleString(),
+        iconName: "briefcase",
+        iconColor: "text-teal-600 dark:text-teal-400",
+        iconBg: "bg-teal-50 dark:bg-teal-500/15",
+      })}
+      ${renderStatCard({
+        label: "Products",
+        value: stats.totalProducts.toLocaleString(),
+        iconName: "package",
+        iconColor: "text-orange-600 dark:text-orange-400",
+        iconBg: "bg-orange-50 dark:bg-orange-500/15",
+      })}
+      ${renderStatCard({
+        label: "Categories",
+        value: stats.totalCategories.toLocaleString(),
+        iconName: "folder-tree",
+        iconColor: "text-lime-600 dark:text-lime-400",
+        iconBg: "bg-lime-50 dark:bg-lime-500/15",
+      })}
+      ${renderStatCard({
+        label: "Service orders",
+        value: stats.totalServiceOrders.toLocaleString(),
+        iconName: "receipt",
+        iconColor: "text-fuchsia-600 dark:text-fuchsia-400",
+        iconBg: "bg-fuchsia-50 dark:bg-fuchsia-500/15",
+      })}
     </div>
   `;
 }
-
 function chartNiceMax(value) {
   if (value <= 0) return 1;
   const exp = 10 ** Math.floor(Math.log10(value));
@@ -240,7 +259,8 @@ function chartAxisMoney(value) {
 
 function chartSeries(source, days) {
   if (!source.length) return [];
-  const end = new Date(2026, 8, 22);
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
   const points = [];
   for (let ago = days - 1; ago >= 0; ago--) {
     const date = new Date(end);
@@ -286,9 +306,9 @@ function renderRevenueChart(data) {
           type="button"
           data-chart-days="${range.days}"
           aria-pressed="${chartDays === range.days}"
-          class="rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+          class="min-h-8 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
             chartDays === range.days
-              ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white"
+              ? "bg-white text-gray-900 dark:bg-gray-800 dark:text-white"
               : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
           }"
         >${range.label}</button>
@@ -350,12 +370,12 @@ function renderRevenueChart(data) {
                 (point) => `
                   ${
                     point.showLabel
-                      ? `<text x="${point.x}" y="${height - 8}" text-anchor="middle" fill="#667085" font-size="11">${escapeHtml(point.label)}</text>`
+                      ? `<text x="${point.x}" y="${height - 8}" text-anchor="${point.x <= pad.l + 4 ? "start" : point.x >= width - pad.r - 4 ? "end" : "middle"}" fill="#667085" font-size="11">${escapeHtml(point.label)}</text>`
                       : ""
                   }
                   ${
                     point.showDot
-                      ? `<circle cx="${point.x}" cy="${point.y}" r="3.5" fill="#ffffff" stroke="#465fff" stroke-width="2">
+                      ? `<circle cx="${point.x}" cy="${point.y}" r="4" fill="#ffffff" stroke="#465fff" stroke-width="2" tabindex="0" role="img" data-chart-point="${escapeHtml(`${point.label}: ${formatCurrency(point.revenue)} · ${point.orders} orders`)}" aria-label="${escapeHtml(`${point.label}: ${formatCurrency(point.revenue)}, ${point.orders} orders`)}">
                     <title>${escapeHtml(point.label)}: ${formatCurrency(point.revenue)} · ${point.orders} orders</title>
                   </circle>`
                       : ""
@@ -372,6 +392,7 @@ function renderRevenueChart(data) {
       ${sectionHeader({ title: "Revenue", trailing })}
       <div class="px-3 pt-3 pb-4 sm:px-5">
         ${chartMarkup}
+        <p class="sr-only" data-chart-status aria-live="polite">${escapeHtml(chartSummary)}</p>
       </div>
     </div>
   `;
@@ -407,7 +428,7 @@ function renderActivityFeed(items) {
                           ? `<span class="shrink-0 text-sm font-medium text-gray-900 dark:text-white">${escapeHtml(item.meta)}</span>`
                           : ""
                       }
-                      <span class="shrink-0 text-xs tabular-nums text-gray-400">${escapeHtml(formatRelativeTime(item.timestamp))}</span>
+                      <span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">${escapeHtml(formatRelativeTime(item.timestamp))}</span>
                     </li>
                   `;
                 })
@@ -430,8 +451,8 @@ function renderDashboardSidebar(stats) {
             .map(
               (link) => `
             <li>
-              <a href="${escapeHtml(link.href)}" class="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]">
-                ${icon(link.icon, "h-4 w-4 shrink-0 text-gray-400")}
+              <a href="${escapeHtml(link.href)}" class="flex min-h-11 items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]">
+                ${icon(link.icon, "h-4 w-4 shrink-0 text-gray-500")}
                 <span class="min-w-0 flex-1">${escapeHtml(link.name)}</span>
                 ${icon("chevron-right", "h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600")}
               </a>
@@ -448,7 +469,7 @@ function renderDashboardSidebar(stats) {
             .map(([provider, count]) => {
               const pct =
                 stats.totalUsers > 0
-                  ? Math.round((count / stats.totalUsers) * 100)
+                  ? Math.min(100, Math.max(0, Math.round((count / stats.totalUsers) * 100)))
                   : 0;
               return `
                 <div>
@@ -456,7 +477,7 @@ function renderDashboardSidebar(stats) {
                     <span class="capitalize text-gray-600 dark:text-gray-400">${escapeHtml(provider)}</span>
                     <span class="font-medium tabular-nums text-gray-900 dark:text-white">
                       ${count.toLocaleString()}
-                      <span class="ml-1 text-xs font-normal text-gray-400">${pct}%</span>
+                      <span class="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">${pct}%</span>
                     </span>
                   </div>
                   <div class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
@@ -481,7 +502,7 @@ export function renderOrdersTable(orders, { showHeaderLink = true } = {}) {
     <div class="admin-card w-full overflow-hidden">
       ${sectionHeader({
         title: "Recent orders",
-        href: showHeaderLink ? "/admin/service-orders" : undefined,
+        href: showHeaderLink ? withBase("/admin/service-orders") : undefined,
       })}
       ${
         orders.length === 0
@@ -501,7 +522,7 @@ export function renderOrdersTable(orders, { showHeaderLink = true } = {}) {
                   </div>
                   <div class="mt-2 flex items-center justify-between gap-2">
                     ${statusBadge(order.status)}
-                    <span class="font-mono text-xs text-gray-400">${escapeHtml(order.id)}</span>
+                    <span class="font-mono text-xs text-gray-500 dark:text-gray-400">${escapeHtml(order.id)}</span>
                   </div>
                 </li>
               `,
@@ -551,7 +572,7 @@ export function renderUsersTable(users, { showHeaderLink = true } = {}) {
     <div class="admin-card w-full overflow-hidden">
       ${sectionHeader({
         title: "Recent users",
-        href: showHeaderLink ? "/admin/users" : undefined,
+        href: showHeaderLink ? withBase("/admin/users") : undefined,
       })}
       ${
         users.length === 0
@@ -569,7 +590,7 @@ export function renderUsersTable(users, { showHeaderLink = true } = {}) {
                     </div>
                     ${providerBadge(user.authProvider)}
                   </div>
-                  <p class="mt-1.5 text-xs text-gray-400">${new Date(user.createdAt).toLocaleDateString()}</p>
+                  <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">${Number.isFinite(new Date(user.createdAt).getTime()) ? new Date(user.createdAt).toLocaleDateString() : "-"}</p>
                 </li>
               `,
                 )
@@ -593,7 +614,7 @@ export function renderUsersTable(users, { showHeaderLink = true } = {}) {
                       <td class="px-5 py-3 font-medium text-gray-900 dark:text-white">${escapeHtml(user.name)}</td>
                       <td class="max-w-[200px] truncate px-5 py-3 text-gray-600 dark:text-gray-400 lg:max-w-xs">${escapeHtml(user.email)}</td>
                       <td class="px-5 py-3">${providerBadge(user.authProvider)}</td>
-                      <td class="px-5 py-3 whitespace-nowrap text-gray-500">${new Date(user.createdAt).toLocaleDateString()}</td>
+                      <td class="px-5 py-3 whitespace-nowrap text-gray-500">${Number.isFinite(new Date(user.createdAt).getTime()) ? new Date(user.createdAt).toLocaleDateString() : "-"}</td>
                     </tr>
                   `,
                     )
@@ -614,6 +635,10 @@ export function renderUsersTable(users, { showHeaderLink = true } = {}) {
 export function renderDashboard(root) {
   const el = root || document.getElementById("dashboard-root");
   if (!el) return;
+  if (!getAdmin()) {
+    requireAuth();
+    return;
+  }
   load(el);
 }
 
@@ -655,14 +680,14 @@ function paint(el) {
     <div class="admin-content flex flex-col gap-5">
       ${renderWelcome(admin?.username)}
       ${renderStatsCards(stats)}
-      <div class="grid items-start gap-5 xl:grid-cols-3">
+      <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
         <div class="flex flex-col gap-5 xl:col-span-2">
           ${chart.length > 0 ? renderRevenueChart(chart) : ""}
           ${renderActivityFeed(activity)}
         </div>
         ${renderDashboardSidebar(stats)}
       </div>
-      <div class="grid gap-5 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         ${renderOrdersTable(orders)}
         ${renderUsersTable(users)}
       </div>
@@ -670,6 +695,15 @@ function paint(el) {
   `;
 
   refreshIcons();
+  const chartStatus = el.querySelector("[data-chart-status]");
+  el.querySelectorAll("[data-chart-point]").forEach((point) => {
+    const show = () => {
+      if (chartStatus) chartStatus.textContent = point.dataset.chartPoint;
+    };
+    point.addEventListener("focus", show);
+    point.addEventListener("click", show);
+    point.addEventListener("mouseenter", show);
+  });
   el.querySelectorAll("[data-chart-days]").forEach((button) => {
     button.addEventListener("click", () => {
       chartDays = Number(button.getAttribute("data-chart-days")) || 7;

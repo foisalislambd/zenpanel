@@ -7,27 +7,44 @@ interface Props {
 }
 
 const { title, bodyClass = "admin-shell" } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Pre-paint theme (stored preference, else system) to avoid a dark-mode flash.
+      try {
+        var t = localStorage.getItem("zenpanel-theme");
+        var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#465fff" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <meta name="description" content="ZenPanel admin panel — sign in to manage your platform." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ZenPanel admin" />
+    <meta property="og:description" content="Business-ready admin panel shell. Connect your own API." />
     <script
       is:inline
+      defer
       src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js"
+      integrity="sha384-YCxwI7HW+hlnktW3yOnKN44k9F/E859McBSCz+NoK45Sww88vGY9Kqfdo794td6J"
+      crossorigin="anonymous"
     ></script>
-    <meta name="generator" content={Astro.generator} />
     <title>{title} · ZenPanel</title>
   </head>
   <body class={bodyClass}>

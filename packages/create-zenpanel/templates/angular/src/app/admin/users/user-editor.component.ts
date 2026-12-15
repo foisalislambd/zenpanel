@@ -19,7 +19,9 @@ const id = 'user-form';
       [open]="true"
       [title]="user() ? 'Edit user' : 'Invite user'"
       [description]="
-        user() ? 'Update profile details and account status.' : 'They\\'ll receive an email invitation to set a password.'
+        user()
+          ? 'Update profile details and account status.'
+          : 'Preview only - no invitation email is sent until you connect your API.'
       "
       (closed)="cancelled.emit()"
     >
@@ -28,7 +30,7 @@ const id = 'user-form';
           <input
             [id]="id + '-name'"
             [value]="name()"
-            (input)="name.set($any($event.target).value)"
+            (input)="setField('name', $any($event.target).value)"
             data-autofocus
             autocomplete="off"
             [attr.aria-invalid]="!!errors().name"
@@ -40,7 +42,7 @@ const id = 'user-form';
           <input
             [id]="id + '-email'"
             [value]="email()"
-            (input)="email.set($any($event.target).value)"
+            (input)="setField('email', $any($event.target).value)"
             type="email"
             autocomplete="off"
             placeholder="name@example.com"
@@ -61,7 +63,7 @@ const id = 'user-form';
           <input
             [id]="id + '-phone'"
             [value]="phone()"
-            (input)="phone.set($any($event.target).value)"
+            (input)="setField('phone', $any($event.target).value)"
             type="tel"
             placeholder="+1 555 000 0000"
             [attr.aria-invalid]="!!errors().phone"
@@ -78,7 +80,7 @@ const id = 'user-form';
       </form>
       <button dialogFooter type="button" class="admin-btn admin-btn-secondary" (click)="cancelled.emit()">Cancel</button>
       <button dialogFooter type="submit" [attr.form]="id" [disabled]="saving()" class="admin-btn admin-btn-primary">
-        {{ saving() ? 'Saving…' : user() ? 'Save changes' : 'Send invite' }}
+        {{ saving() ? 'Saving…' : user() ? 'Save changes' : 'Add user' }}
       </button>
     </app-admin-dialog>
   `,
@@ -109,12 +111,18 @@ export class UserEditorComponent implements OnInit {
     this.status.set(user?.status ?? 'active');
   }
 
+  setField(key: Key, value: string): void {
+    this[key].set(value);
+    this.errors.update((e) => ({ ...e, [key]: undefined }));
+  }
+
   fieldClass(key: Key): string {
     return this.errors()[key] ? `${adminInputClass} ${adminInputErrorClass}` : adminInputClass;
   }
 
   async submit(e: Event): Promise<void> {
     e.preventDefault();
+    if (this.saving()) return;
     const next = validateUser({ name: this.name(), email: this.email(), phone: this.phone() }, this.existingEmails());
     this.errors.set(next);
     const first = firstError(['name', 'email', 'phone'] as const, next);

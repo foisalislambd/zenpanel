@@ -1,14 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { adminConfig } from '@/app/core/admin.config';
-import { AuthService } from '@/app/core/auth.service';
+import { AuthService, safeAdminNextUrl } from '@/app/core/auth.service';
 import { ThemeService } from '@/app/core/theme.service';
 import { isExternalUrl } from '@/app/core/admin-nav';
 import { IconComponent } from '@/app/shared/icon.component';
 import { firstError, validateLogin, type FieldErrors } from '@/app/lib/admin-forms';
 
-// Preview only. Do not prefill username or password in production.
+// Preview credentials (shown in the hint below, never prefilled).
+// Replace this whole check with your real auth API before production.
 const DEMO_USERNAME = 'admin';
 const DEMO_PASSWORD = 'admin';
 
@@ -67,7 +68,7 @@ const DEMO_PASSWORD = 'admin';
                 >Username</label
               >
               <div class="relative">
-                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400">
+                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500">
                   <app-icon name="user" [size]="16" />
                 </span>
                 <input
@@ -76,11 +77,11 @@ const DEMO_PASSWORD = 'admin';
                   type="text"
                   autocomplete="username"
                   placeholder="Enter username"
-                  [(ngModel)]="username"
+                  [ngModel]="username" (ngModelChange)="setUsername($event)"
                   [attr.aria-invalid]="!!fieldErrors().username"
                   [attr.aria-describedby]="fieldErrors().username ? 'admin-username-error' : null"
                   [class.!border-error-500]="!!fieldErrors().username"
-                  class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-4 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-4 text-base text-gray-900 sm:text-sm placeholder:text-gray-500 focus:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
               @if (fieldErrors().username) {
@@ -93,7 +94,7 @@ const DEMO_PASSWORD = 'admin';
                 >Password</label
               >
               <div class="relative">
-                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400">
+                <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500">
                   <app-icon name="lock" [size]="16" />
                 </span>
                 <input
@@ -102,15 +103,15 @@ const DEMO_PASSWORD = 'admin';
                   [type]="showPassword() ? 'text' : 'password'"
                   autocomplete="current-password"
                   placeholder="Enter password"
-                  [(ngModel)]="password"
+                  [ngModel]="password" (ngModelChange)="setPassword($event)"
                   [attr.aria-invalid]="!!fieldErrors().password"
                   [attr.aria-describedby]="fieldErrors().password ? 'admin-password-error' : null"
                   [class.!border-error-500]="!!fieldErrors().password"
-                  class="h-11 w-full rounded-lg border border-gray-200 bg-white py-2 pr-11 pl-10 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  class="h-11 w-full rounded-lg border border-gray-200 bg-white py-2 pr-11 pl-10 text-base text-gray-900 sm:text-sm placeholder:text-gray-500 focus:border-brand-400 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
                 <button
                   type="button"
-                  class="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+                  class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
                   [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
                   (click)="showPassword.set(!showPassword())"
                 >
@@ -133,7 +134,7 @@ const DEMO_PASSWORD = 'admin';
 
             <button
               type="submit"
-              class="inline-flex h-11 w-full items-center justify-center rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-600 disabled:opacity-60"
+              class="inline-flex h-11 w-full items-center justify-center rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
               [disabled]="submitting()"
             >
               {{ submitting() ? 'Signing in…' : 'Sign in to dashboard' }}
@@ -143,36 +144,33 @@ const DEMO_PASSWORD = 'admin';
           <p
             class="mt-8 rounded-lg border border-dashed border-gray-300 px-3 py-2.5 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400"
           >
-            Demo preview - sign in with <strong class="font-semibold text-gray-700 dark:text-gray-200">admin</strong> /
-            <strong class="font-semibold text-gray-700 dark:text-gray-200">admin</strong>. No real authentication.
+            Preview only - sign in with <strong class="font-semibold text-gray-700 dark:text-gray-200">admin</strong> /
+            <strong class="font-semibold text-gray-700 dark:text-gray-200">admin</strong>. No real authentication;
+            connect your auth API before production.
           </p>
         </div>
       </div>
 
       <aside
-        class="relative hidden min-h-dvh flex-col items-center justify-center overflow-hidden bg-brand-950 px-8 py-12 text-center sm:px-10 lg:flex"
+        class="relative hidden min-h-dvh flex-col items-center justify-center overflow-hidden bg-brand-600 px-8 py-12 text-center sm:px-10 lg:flex"
       >
-        <div class="pointer-events-none absolute inset-0">
-          <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-brand-500/35 blur-3xl"></div>
-          <div class="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-brand-600/25 blur-3xl"></div>
-        </div>
         <div class="relative z-10 w-full max-w-md">
           <div
-            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-xl font-bold text-white shadow-lg shadow-brand-500/25 sm:h-16 sm:w-16 sm:text-2xl"
+            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-xl font-bold text-brand-600 sm:h-16 sm:w-16 sm:text-2xl"
           >
             {{ brand.letter }}
           </div>
           <h2 class="mt-6 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
             {{ brand.name }}
           </h2>
-          <p class="mt-3 text-sm leading-relaxed text-brand-100/90 sm:text-base">
+          <p class="mt-3 text-sm leading-relaxed text-brand-50 sm:text-base">
             {{ brand.loginDescription }}
           </p>
-          <ul class="mx-auto mt-8 w-fit space-y-3 text-left text-sm text-brand-100/85">
+          <ul class="mx-auto mt-8 w-fit space-y-3 text-left text-sm text-brand-50">
             @for (item of brand.loginFeatures; track item) {
               <li class="flex items-center gap-3">
                 <span
-                  class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/30 text-xs text-brand-200"
+                  class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs text-white"
                   aria-hidden="true">✓</span
                 >
                 {{ item }}
@@ -188,19 +186,33 @@ export class LoginPageComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly brand = adminConfig.brand;
   readonly siteUrl = this.brand.siteUrl || '/';
   readonly externalSite = isExternalUrl(this.siteUrl);
 
-  username = DEMO_USERNAME;
-  password = DEMO_PASSWORD;
+  username = '';
+  password = '';
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly fieldErrors = signal<FieldErrors<'username' | 'password'>>({});
 
+  setUsername(value: string): void {
+    this.username = value;
+    this.error.set(null);
+    this.fieldErrors.update((e) => ({ ...e, username: undefined }));
+  }
+
+  setPassword(value: string): void {
+    this.password = value;
+    this.error.set(null);
+    this.fieldErrors.update((e) => ({ ...e, password: undefined }));
+  }
+
   async onSubmit(): Promise<void> {
+    if (this.submitting()) return;
     this.error.set(null);
     const next = validateLogin(this.username, this.password);
     this.fieldErrors.set(next);
@@ -211,12 +223,14 @@ export class LoginPageComponent {
     }
     this.submitting.set(true);
     try {
-      if (this.password !== DEMO_PASSWORD) {
-        this.error.set('Invalid credentials. Use admin / admin for the preview.');
+      if (this.username.trim() !== DEMO_USERNAME || this.password !== DEMO_PASSWORD) {
+        // Generic on purpose: never reveal which field was wrong.
+        this.error.set('Invalid username or password.');
         return;
       }
-      await this.auth.login(this.username.trim() || DEMO_USERNAME);
-      await this.router.navigateByUrl('/admin', { replaceUrl: true });
+      await this.auth.login(this.username.trim());
+      const next = safeAdminNextUrl(this.route.snapshot.queryParamMap.get('next')) ?? '/admin';
+      await this.router.navigateByUrl(next, { replaceUrl: true });
     } finally {
       this.submitting.set(false);
     }

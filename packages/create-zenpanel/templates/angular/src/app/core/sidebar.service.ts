@@ -4,7 +4,8 @@ import {
   SIDEBAR_WIDTH_EXPANDED,
 } from './admin.config';
 
-const SIDEBAR_KEY = 'zenpanel-sidebar-expanded';
+const SIDEBAR_KEY = 'zenpanel-sidebar';
+const LEGACY_SIDEBAR_KEY = 'zenpanel-sidebar-expanded';
 
 @Injectable({ providedIn: 'root' })
 export class SidebarService {
@@ -16,7 +17,12 @@ export class SidebarService {
 
   constructor() {
     try {
-      this.isExpanded.set(localStorage.getItem(SIDEBAR_KEY) !== '0');
+      const stored = localStorage.getItem(SIDEBAR_KEY);
+      // Legacy values were '1'/'0' under a different key; other templates
+      // store 'expanded'/'collapsed' under 'zenpanel-sidebar'.
+      this.isExpanded.set(
+        stored ? stored !== 'collapsed' : localStorage.getItem(LEGACY_SIDEBAR_KEY) !== '0',
+      );
     } catch {
       this.isExpanded.set(true);
     }
@@ -35,7 +41,7 @@ export class SidebarService {
     const next = !this.isExpanded();
     this.isExpanded.set(next);
     try {
-      localStorage.setItem(SIDEBAR_KEY, next ? '1' : '0');
+      localStorage.setItem(SIDEBAR_KEY, next ? 'expanded' : 'collapsed');
     } catch {
       // ignore
     }

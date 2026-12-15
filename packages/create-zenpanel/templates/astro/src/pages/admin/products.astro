@@ -12,7 +12,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   import { renderResourcePage } from "../../scripts/resource.js";
   import { adminProducts } from "../../scripts/data.js";
 
-  mountAdminLayout({ title: "Products" });
+  if (mountAdminLayout({ title: "Products" }))
   renderResourcePage(document.getElementById("page-content"), {
     title: "Products",
     resourceLabel: "product",

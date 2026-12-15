@@ -68,7 +68,7 @@ const DASHBOARD_PAGE_ID = 'dashboard';
           <app-stats-cards [stats]="s" />
         }
 
-        <div class="grid items-start gap-5 xl:grid-cols-3">
+        <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
           <div class="flex flex-col gap-5 xl:col-span-2">
             @if (chart().length > 0) {
               <app-revenue-chart [chartData]="chart()" />
@@ -81,7 +81,7 @@ const DASHBOARD_PAGE_ID = 'dashboard';
           }
         </div>
 
-        <div class="grid gap-5 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
           <app-recent-orders-table [orders]="orders()" />
           <app-recent-users-table [users]="users()" />
         </div>
