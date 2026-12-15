@@ -34,6 +34,7 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (saving) return;
     const next = validateResource({ title: titleValue, meta }, { titleLabel, metaLabel, titleIsEmail });
     errors = next;
     const first = firstError(["title", "meta"] as const, next);
@@ -61,6 +62,7 @@
       <input
         id="{formId}-title"
         bind:value={titleValue}
+        oninput={() => (errors = { ...errors, title: undefined })}
         data-autofocus
         aria-invalid={Boolean(errors.title)}
         aria-describedby={fieldDescribedBy(`${formId}-title`, errors.title)}
@@ -87,6 +89,7 @@
       <input
         id="{formId}-meta"
         bind:value={meta}
+        oninput={() => (errors = { ...errors, meta: undefined })}
         aria-invalid={Boolean(errors.meta)}
         aria-describedby={fieldDescribedBy(`${formId}-meta`, errors.meta, "hint")}
         class={cn(adminInputClass, errors.meta && adminInputErrorClass)}

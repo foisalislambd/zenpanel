@@ -12,8 +12,10 @@
     existingEmails: string[];
     onCancel: () => void;
     onSave: (input: UserInput) => Promise<void>;
+    /** Preview mode: no invitation email is actually sent. */
+    preview?: boolean;
   };
-  let { user, existingEmails, onCancel, onSave }: Props = $props();
+  let { user, existingEmails, onCancel, onSave, preview = false }: Props = $props();
 
   const id = "user-form";
   // Initial values only - the editor is re-created per user.
@@ -34,6 +36,7 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (saving) return;
     const next = validateUser({ name, email, phone }, existingEmails);
     errors = next;
     const first = firstError(["name", "email", "phone"] as const, next);
@@ -59,7 +62,7 @@
 <AdminDialog
   open
   title={user ? "Edit user" : "Invite user"}
-  description={user ? "Update profile details and account status." : "They'll receive an email invitation to set a password."}
+  description={user ? "Update profile details and account status." : preview ? "Preview only - the user is added locally and no invitation email is sent." : "They'll receive an email invitation to set a password."}
   onClose={onCancel}
 >
   <form {id} novalidate class="grid gap-4 sm:grid-cols-2" onsubmit={submit}>
@@ -67,6 +70,7 @@
       <input
         id="{id}-name"
         bind:value={name}
+        oninput={() => (errors = { ...errors, name: undefined })}
         data-autofocus
         autocomplete="off"
         aria-invalid={Boolean(errors.name)}
@@ -78,6 +82,7 @@
       <input
         id="{id}-email"
         bind:value={email}
+        oninput={() => (errors = { ...errors, email: undefined })}
         type="email"
         autocomplete="off"
         placeholder="name@example.com"
@@ -93,6 +98,7 @@
       <input
         id="{id}-phone"
         bind:value={phone}
+        oninput={() => (errors = { ...errors, phone: undefined })}
         type="tel"
         placeholder="+1 555 000 0000"
         aria-invalid={Boolean(errors.phone)}
@@ -110,7 +116,7 @@
   {#snippet footer()}
     <button type="button" class="admin-btn admin-btn-secondary" onclick={onCancel}>Cancel</button>
     <button type="submit" form={id} disabled={saving} class="admin-btn admin-btn-primary">
-      {saving ? "Saving…" : user ? "Save changes" : "Send invite"}
+      {saving ? "Saving…" : user ? "Save changes" : preview ? "Add to preview" : "Send invite"}
     </button>
   {/snippet}
 </AdminDialog>

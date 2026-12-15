@@ -34,6 +34,7 @@ function run(command: PaletteCommand<unknown>) {
 }
 
 function onKeyDown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return;
   const count = Math.max(1, results.value.length);
   if (e.key === "ArrowDown") {
     e.preventDefault();
@@ -73,7 +74,7 @@ onBeforeUnmount(() => release?.());
         class="admin-dialog relative w-full max-w-xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl outline-none sm:mt-[12vh] sm:self-start dark:border-gray-800 dark:bg-gray-900"
       >
         <div class="flex items-center gap-3 border-b border-gray-200 px-4 dark:border-gray-800">
-          <Search class="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+          <Search class="h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
           <input
             v-model="query"
             data-autofocus

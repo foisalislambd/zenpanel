@@ -1,3 +1,5 @@
+import { adminConfig } from "@/config/admin.config";
+
 /** Notification preferences (preview: persisted in localStorage). */
 export const NOTIFY_KEY = "zenpanel-notifications";
 
@@ -42,6 +44,8 @@ export function parseSettingsTab(value: string | null | undefined): SettingsTabI
   return SETTINGS_TABS.some((t) => t.id === value) ? (value as SettingsTabId) : "account";
 }
 
+
 export function setDocumentTitle(title?: string) {
-  if (title) document.title = `${title} · ZenPanel`;
+  const brand = adminConfig.brand.name || "ZenPanel";
+  document.title = title ? `${title} · ${brand}` : brand;
 }

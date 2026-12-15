@@ -33,7 +33,7 @@ function submit() {
   values.current = "";
   values.next = "";
   values.confirm = "";
-  toast({ title: "Password updated", description: "Use your new password next time you sign in." });
+  toast({ variant: "info", title: "Preview only — password not changed", description: "Connect your auth API to enable password changes." });
 }
 </script>
 
@@ -58,13 +58,14 @@ function submit() {
             :aria-invalid="Boolean(errors[f.key])"
             :aria-describedby="fieldDescribedBy(`security-${f.key}`, errors[f.key], f.hint)"
             :class="cn(adminInputClass, errors[f.key] && adminInputErrorClass)"
+            @input="delete errors[f.key]"
           />
         </AdminFormField>
       </div>
     </template>
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+      class="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
       @click="show = !show"
     >
       <EyeOff v-if="show" class="h-4 w-4" aria-hidden="true" />

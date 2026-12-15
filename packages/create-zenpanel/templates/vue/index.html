@@ -4,9 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="ZenPanel — Vue admin panel template: dashboard, users, messages and settings." />
     <meta name="theme-color" content="#465fff" />
     <meta name="color-scheme" content="light dark" />
-    <title>ZenPanel - Vue</title>
+    <title>ZenPanel — Vue</title>
+    <script>
+      // Pre-paint theme: apply .dark before first paint to avoid FOUC.
+      (function () {
+        try {
+          var stored = localStorage.getItem("zenpanel-theme");
+          var theme = stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+          var dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

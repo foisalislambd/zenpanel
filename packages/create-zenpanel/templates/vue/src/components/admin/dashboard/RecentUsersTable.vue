@@ -45,7 +45,7 @@ const providerStyles: Record<string, string> = {
               {{ user.authProvider }}
             </span>
           </div>
-          <p class="mt-1.5 text-xs text-gray-400">
+          <p class="mt-1.5 text-xs text-gray-500">
             {{ new Date(user.createdAt).toLocaleDateString() }}
           </p>
         </li>

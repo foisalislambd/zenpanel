@@ -16,13 +16,13 @@ const section = computed(() => matchAdminNavItem(route.path)?.section);
       <nav aria-label="Breadcrumb" class="mb-1.5">
         <ol class="flex flex-wrap items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
           <li>
-            <RouterLink to="/admin" class="rounded hover:text-gray-900 dark:hover:text-white">Dashboard</RouterLink>
+            <RouterLink to="/admin" class="inline-flex min-h-10 items-center rounded px-1 hover:text-gray-900 dark:hover:text-white">Dashboard</RouterLink>
           </li>
           <template v-if="section && section !== 'Overview'">
-            <ChevronRight class="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+            <li aria-hidden="true"><ChevronRight class="h-3.5 w-3.5 opacity-60" /></li>
             <li>{{ section }}</li>
           </template>
-          <ChevronRight class="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+          <li aria-hidden="true"><ChevronRight class="h-3.5 w-3.5 opacity-60" /></li>
           <li aria-current="page" class="text-gray-700 dark:text-gray-200">{{ title }}</li>
         </ol>
       </nav>

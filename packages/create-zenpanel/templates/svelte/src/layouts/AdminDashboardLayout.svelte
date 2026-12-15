@@ -28,8 +28,8 @@
   const sidebarWidth = $derived(
     sidebar.isDesktop ? (sidebar.isExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COLLAPSED) : 0,
   );
-  const chatPushLayout = $derived(chat.isOpen && chat.isDesktop && !isFullBleedPage);
-  const chatOverlay = $derived(chat.isOpen && (isFullBleedPage || !chat.isDesktop));
+  const chatPushLayout = $derived(chat.isOpen && chat.isDesktop && chat.isWide && !isFullBleedPage);
+  const chatOverlay = $derived(chat.isOpen && (isFullBleedPage || !chat.isDesktop || !chat.isWide));
 </script>
 
 <AdminGuard>
@@ -58,7 +58,7 @@
         >
           <div
             class={cn(
-              "w-full",
+              "mx-auto w-full max-w-[1600px]",
               isFullBleedPage ? "flex h-full min-h-0 flex-col px-0" : "px-3 py-4 sm:px-4 sm:py-5",
             )}
           >

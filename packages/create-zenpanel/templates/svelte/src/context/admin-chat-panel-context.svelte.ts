@@ -36,6 +36,8 @@ function nextId() {
 
 export function createAdminChatPanel() {
   const isDesktop = createIsDesktop();
+  // Below xl the panel overlays content instead of pushing it.
+  const isWide = createIsDesktop(1280);
   let isOpen = $state(false);
   let messages = $state<AdminChatMessage[]>([]);
   let isGenerating = $state(false);
@@ -47,6 +49,9 @@ export function createAdminChatPanel() {
     },
     get isDesktop() {
       return isDesktop.current;
+    },
+    get isWide() {
+      return isWide.current;
     },
     get messages() {
       return messages;

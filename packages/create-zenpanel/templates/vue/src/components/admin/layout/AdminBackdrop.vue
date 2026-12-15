@@ -1,30 +1,23 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
+import { onBeforeUnmount, onMounted } from "vue";
 import { useAdminSidebar } from "@/composables/use-admin-sidebar";
+import { pushEscapeLayer } from "@/lib/dialog";
 
 const sidebar = useAdminSidebar();
-
-function handleKeyDown(e: KeyboardEvent) {
-  if (e.key === "Escape") {
-    sidebar.closeMobileSidebar();
-  }
-}
+let release: (() => void) | null = null;
 
 onMounted(() => {
-  document.addEventListener("keydown", handleKeyDown);
+  release = pushEscapeLayer(() => sidebar.closeMobileSidebar());
 });
-
-onUnmounted(() => {
-  document.removeEventListener("keydown", handleKeyDown);
-});
+onBeforeUnmount(() => release?.());
 </script>
 
 <template>
-  <button
+  <div
     v-if="sidebar.isMobileOpen && !sidebar.isDesktop"
-    type="button"
-    class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-[2px] lg:hidden"
-    aria-label="Close navigation"
+    class="fixed inset-0 z-40 bg-gray-900/60 lg:hidden"
+    aria-hidden="true"
+    tabindex="-1"
     @click="sidebar.closeMobileSidebar()"
   />
 </template>

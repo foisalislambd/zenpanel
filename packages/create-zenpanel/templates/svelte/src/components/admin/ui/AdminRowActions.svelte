@@ -32,7 +32,7 @@
     class: className = "",
   }: Props = $props();
 
-  const dim = $derived(size === "md" ? "h-9 w-9" : "h-8 w-8");
+  const dim = $derived(size === "md" ? "h-10 w-10" : "h-10 w-10");
   const iconSize = $derived(size === "md" ? "h-[18px] w-[18px]" : "h-4 w-4");
 
   type Action = {

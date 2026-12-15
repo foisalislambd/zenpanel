@@ -20,8 +20,8 @@
   }}
   disabled={!enabled}
   title={enabled ? undefined : "Available after you connect your API"}
-  class="inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white {enabled
-    ? 'bg-brand-500 shadow-sm shadow-brand-500/20 hover:bg-brand-600'
+  class="inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white {enabled
+    ? 'bg-brand-500 hover:bg-brand-600'
     : 'cursor-not-allowed bg-brand-500/50 text-white/90'}"
 >
   <Plus class="h-4 w-4" aria-hidden={true} />

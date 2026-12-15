@@ -18,11 +18,13 @@ export function compareValues(a: unknown, b: unknown, direction: SortDirection) 
 /** Download rows as CSV (client-side). */
 export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
   const escape = (v: string | number) => {
-    const s = String(v ?? "");
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = String(v ?? "");
+    // Neutralize spreadsheet formula injection (=, +, -, @, tab/CR led cells).
+    if (typeof v === "string" && /^\s*[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const csv = [headers, ...rows].map((r) => r.map(escape).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -30,5 +32,5 @@ export function downloadCsv(filename: string, headers: string[], rows: Array<Arr
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

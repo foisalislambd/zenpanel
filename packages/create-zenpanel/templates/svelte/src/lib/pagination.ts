@@ -1,4 +1,4 @@
-export const ADMIN_PAGE_SIZE = 5;
+export const ADMIN_PAGE_SIZE = 10;
 export const ADMIN_PAGE_SIZE_OPTIONS = [5, 10, 20] as const;
 
 export function slicePage<T>(items: T[], page: number, pageSize = ADMIN_PAGE_SIZE) {

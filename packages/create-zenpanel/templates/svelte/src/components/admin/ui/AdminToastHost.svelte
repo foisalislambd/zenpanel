@@ -24,6 +24,10 @@
     <div
       role={t.variant === "error" ? "alert" : "status"}
       class="admin-toast pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-gray-200 bg-white p-3.5 shadow-lg sm:w-[360px] dark:border-gray-700 dark:bg-gray-900"
+      onmouseenter={() => toaster.pause(t.id)}
+      onmouseleave={() => toaster.resume(t.id)}
+      onfocusin={() => toaster.pause(t.id)}
+      onfocusout={() => toaster.resume(t.id)}
     >
       <Icon class={cn("mt-0.5 h-5 w-5 shrink-0", iconColors[t.variant])} aria-hidden={true} />
       <div class="min-w-0 flex-1">
@@ -34,7 +38,7 @@
       </div>
       <button
         type="button"
-        class="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+        class="-my-1.5 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
         aria-label="Dismiss notification"
         onclick={() => toaster.dismiss(t.id)}
       >

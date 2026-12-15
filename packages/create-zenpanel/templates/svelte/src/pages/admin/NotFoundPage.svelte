@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, Compass, LayoutDashboard } from "lucide-svelte";
   import RouterLink from "@/components/RouterLink.svelte";
-  import { usePathname } from "@/lib/router.svelte";
+  import { canGoBack, navigate, usePathname } from "@/lib/router.svelte";
 
   /** 404 page - `admin` renders inside the dashboard shell. */
   type Props = { variant?: "admin" | "page" };
@@ -9,6 +9,11 @@
 
   const location = usePathname();
   const inAdmin = $derived(variant === "admin");
+
+  function goBack() {
+    if (canGoBack()) history.back();
+    else navigate(inAdmin ? "/admin" : "/", { replace: true });
+  }
 </script>
 
 {#snippet body()}
@@ -25,7 +30,7 @@
       >. It may have been moved, or the link is incorrect.
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <button type="button" class="admin-btn admin-btn-secondary" onclick={() => history.back()}>
+      <button type="button" class="admin-btn admin-btn-secondary" onclick={goBack}>
         <ArrowLeft class="h-4 w-4" aria-hidden={true} />
         Go back
       </button>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-vue-next";
 import { adminConfig, adminNavItems } from "@/config/admin.config";
@@ -9,6 +9,7 @@ import {
   useAdminSidebar,
 } from "@/composables/use-admin-sidebar";
 import { isAdminNavActive, isExternalUrl } from "@/lib/admin-nav";
+import { activateDialog } from "@/lib/dialog";
 
 const sidebar = useAdminSidebar();
 const route = useRoute();
@@ -28,6 +29,29 @@ const desktopWidth = computed(() =>
 );
 const mobileClosed = computed(() => !sidebar.isDesktop && !sidebar.isMobileOpen);
 
+const asideRef = ref<HTMLElement | null>(null);
+let releaseTrap: (() => void) | null = null;
+let trapToken = 0;
+
+// Mobile drawer: trap focus inside and return it to the trigger on close.
+watch(
+  () => [sidebar.isMobileOpen, sidebar.isDesktop] as const,
+  async ([open, desktop]) => {
+    const token = ++trapToken;
+    releaseTrap?.();
+    releaseTrap = null;
+    if (!open || desktop) return;
+    await nextTick();
+    if (token === trapToken && sidebar.isMobileOpen && !sidebar.isDesktop && asideRef.value) {
+      releaseTrap = activateDialog(asideRef.value, () => sidebar.closeMobileSidebar());
+    }
+  },
+);
+onBeforeUnmount(() => {
+  trapToken++;
+  releaseTrap?.();
+});
+
 const { brand } = adminConfig;
 const siteUrl = brand.siteUrl || "/";
 
@@ -45,6 +69,7 @@ const navGroups = computed(() => {
 
 <template>
   <aside
+    ref="asideRef"
     :style="{
       width: sidebar.isDesktop
         ? `${desktopWidth}px`
@@ -66,10 +91,12 @@ const navGroups = computed(() => {
           'flex min-w-0 flex-1 items-center gap-2',
           !showLabels ? 'justify-center' : '',
         ]"
+        :aria-label="!showLabels ? brand.name : undefined"
+        :title="!showLabels ? brand.name : undefined"
         @click="sidebar.closeMobileSidebar()"
       >
         <span
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white"
         >
           {{ brand.letter }}
         </span>
@@ -82,7 +109,8 @@ const navGroups = computed(() => {
       <button
         v-if="!sidebar.isDesktop"
         type="button"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+        data-autofocus
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
         aria-label="Close menu"
         @click="sidebar.closeMobileSidebar()"
       >
@@ -108,11 +136,12 @@ const navGroups = computed(() => {
         :key="item.href"
         :to="item.href"
         :title="!showLabels ? item.name : undefined"
+        :aria-label="!showLabels ? item.name : undefined"
         :aria-current="isAdminNavActive(route.path, item.href) ? 'page' : undefined"
         :class="[
-          'group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40',
+          'group relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40',
           isAdminNavActive(route.path, item.href)
-            ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
+            ? 'bg-brand-500 text-white'
             : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/8',
           !showLabels ? 'justify-center px-0' : '',
         ]"
@@ -140,10 +169,11 @@ const navGroups = computed(() => {
         target="_blank"
         rel="noreferrer"
         :class="[
-          'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8',
+          'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8',
           !showLabels ? 'justify-center' : '',
         ]"
         :title="!showLabels ? 'View site' : undefined"
+        :aria-label="!showLabels ? 'View site' : undefined"
       >
         <ExternalLink class="h-5 w-5 shrink-0" aria-hidden="true" />
         <span v-if="showLabels">View site</span>
@@ -153,10 +183,11 @@ const navGroups = computed(() => {
         :to="siteUrl"
         @click="sidebar.closeMobileSidebar()"
         :class="[
-          'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8',
+          'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8',
           !showLabels ? 'justify-center' : '',
         ]"
         :title="!showLabels ? 'View site' : undefined"
+        :aria-label="!showLabels ? 'View site' : undefined"
       >
         <ExternalLink class="h-5 w-5 shrink-0" aria-hidden="true" />
         <span v-if="showLabels">View site</span>
@@ -166,12 +197,12 @@ const navGroups = computed(() => {
         v-if="sidebar.isDesktop"
         type="button"
         :class="[
-          'mt-2 flex w-full items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5',
+          'mt-2 flex min-h-10 w-full items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5',
           !showLabels ? 'justify-center' : '',
         ]"
         :aria-label="sidebar.isExpanded ? 'Collapse sidebar' : 'Expand sidebar'"
         :aria-expanded="sidebar.isExpanded"
-        :title="sidebar.isExpanded ? undefined : 'Expand sidebar'"
+        :title="sidebar.isExpanded ? 'Collapse sidebar' : 'Expand sidebar'"
         @click="sidebar.toggleSidebar()"
       >
         <template v-if="sidebar.isExpanded">

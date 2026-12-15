@@ -33,12 +33,17 @@
 
   $effect(() => {
     if (!open || !panel) return;
+    let cancelled = false;
     let release: (() => void) | null = null;
     const el = panel;
     void tick().then(() => {
+      if (cancelled || !el.isConnected) return;
       release = activateDialog(el, () => onClose());
     });
-    return () => release?.();
+    return () => {
+      cancelled = true;
+      release?.();
+    };
   });
 </script>
 
@@ -51,7 +56,7 @@
     )}
   >
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]" aria-hidden="true" onclick={onClose}></div>
+    <div class="admin-overlay absolute inset-0 bg-gray-950/50" aria-hidden="true" onclick={onClose}></div>
     <div
       bind:this={panel}
       role="dialog"
@@ -80,7 +85,7 @@
         </div>
         <button
           type="button"
-          class="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
+          class="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
           aria-label="Close"
           onclick={onClose}
         >

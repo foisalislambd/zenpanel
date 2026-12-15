@@ -105,7 +105,7 @@ function getConfig(type: ActivityType) {
         <span v-if="item.meta" class="shrink-0 text-sm font-medium text-gray-900 dark:text-white">
           {{ item.meta }}
         </span>
-        <span class="shrink-0 text-xs tabular-nums text-gray-400">
+        <span class="shrink-0 text-xs tabular-nums text-gray-500">
           {{ formatRelativeTime(item.timestamp) }}
         </span>
       </li>

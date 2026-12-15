@@ -50,6 +50,7 @@ function submit() {
             :aria-invalid="Boolean(errors.username)"
             :aria-describedby="fieldDescribedBy('settings-username', errors.username)"
             :class="cn(adminInputClass, errors.username && adminInputErrorClass)"
+            @input="delete errors.username"
           />
         </AdminFormField>
         <AdminFormField id="settings-email" label="Email" required :error="errors.email">
@@ -61,6 +62,7 @@ function submit() {
             :aria-invalid="Boolean(errors.email)"
             :aria-describedby="fieldDescribedBy('settings-email', errors.email)"
             :class="cn(adminInputClass, errors.email && adminInputErrorClass)"
+            @input="delete errors.email"
           />
         </AdminFormField>
       </div>

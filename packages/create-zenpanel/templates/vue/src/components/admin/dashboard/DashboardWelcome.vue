@@ -26,16 +26,8 @@ const name = computed(() => auth.admin?.username ?? adminConfig.brand.name);
 
 <template>
   <div
-    class="relative overflow-hidden rounded-2xl border border-brand-200/60 bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 sm:p-6 lg:p-8 dark:border-brand-500/20"
+    class="relative overflow-hidden rounded-2xl border border-brand-600 bg-brand-600 p-5 sm:p-6 lg:p-8 dark:border-brand-500/20"
   >
-    <div
-      class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/10 blur-2xl"
-      aria-hidden="true"
-    />
-    <div
-      class="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand-300/20 blur-2xl"
-      aria-hidden="true"
-    />
 
     <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0">
@@ -52,14 +44,14 @@ const name = computed(() => auth.admin?.username ?? adminConfig.brand.name);
       <div class="flex shrink-0 flex-wrap gap-2">
         <RouterLink
           to="/admin/projects"
-          class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-600 shadow-sm transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-600 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         >
           <FolderKanban class="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
           <span class="text-brand-600">Manage projects</span>
         </RouterLink>
         <RouterLink
           to="/admin/settings"
-          class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+          class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/40 bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
         >
           <Settings class="h-4 w-4" />
           Settings
