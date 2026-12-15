@@ -39,7 +39,7 @@ export function PreferencesSettings() {
       // ignore
     }
     const item = NOTIFICATIONS.find((n) => n.id === id)!;
-    toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, duration: 2500 });
+    toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, description: "Preview only - saved on this device, no emails will be sent.", duration: 2500 });
   }
 
   const themes = [
@@ -93,7 +93,7 @@ export function PreferencesSettings() {
                 aria-checked={prefs[n.id]}
                 aria-labelledby={`notify-${n.id}`}
                 onClick={() => toggle(n.id)}
-                className="admin-switch"
+                className="admin-switch shrink-0"
               />
             </li>
           ))}

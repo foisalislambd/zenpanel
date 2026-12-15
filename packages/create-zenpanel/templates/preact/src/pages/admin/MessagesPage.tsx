@@ -21,7 +21,12 @@ export default function AdminMessagesPage() {
   const [conversations, setConversations] = usePreviewCollection<AdminConversation>("messages", adminConversations);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = activeId ? (drafts[activeId] ?? "") : "";
+  const setDraft = (value: string) => {
+    if (!activeId) return;
+    setDrafts((prev) => ({ ...prev, [activeId]: value }));
+  };
   const threadEndRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
 
@@ -44,7 +49,7 @@ export default function AdminMessagesPage() {
 
   function openConversation(id: string) {
     setActiveId(id);
-    setDraft("");
+    // Drafts are per-conversation: switching threads keeps each draft.
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
   }
 
@@ -62,8 +67,11 @@ export default function AdminMessagesPage() {
           : c,
       ),
     );
-    setDraft("");
-    toast({ title: "Reply sent", description: `Your message to ${active.name} was delivered.` });
+    setDrafts((prev) => ({ ...prev, [active.id]: "" }));
+    toast({
+      title: "Reply added (preview)",
+      description: `Preview only - your message to ${active.name} was not delivered.`,
+    });
     composerRef.current?.focus();
   }
 
@@ -94,7 +102,7 @@ export default function AdminMessagesPage() {
                 onChange={(e) => setQuery(e.currentTarget.value)}
                 placeholder="Search messages…"
                 aria-label="Search messages"
-                className="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-transparent dark:text-white"
+                className="h-10 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white"
               />
             </div>
           </div>
@@ -180,7 +188,7 @@ export default function AdminMessagesPage() {
                 <button
                   type="button"
                   onClick={() => setActiveId(null)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
                   aria-label="Back to inbox"
                 >
                   <ArrowLeft className="h-5 w-5" aria-hidden />
@@ -227,18 +235,19 @@ export default function AdminMessagesPage() {
                     value={draft}
                     onChange={(e) => setDraft(e.currentTarget.value)}
                     onKeyDown={(e) => {
+                      if (e.isComposing || e.keyCode === 229) return;
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
                         e.currentTarget.form?.requestSubmit();
                       }
                     }}
                     placeholder={`Reply to ${active.name.split(" ")[0]}…`}
-                    className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+                    className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 dark:text-white"
                   />
                   <button
                     type="submit"
                     disabled={!draft.trim()}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="Send reply"
                   >
                     <SendHorizontal className="h-4 w-4" aria-hidden />

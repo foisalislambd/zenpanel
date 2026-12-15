@@ -30,3 +30,30 @@ export function isAdminNavActive(pathname: string, href: string) {
 export function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
+
+/**
+ * Validate a `?next=` redirect target: internal admin paths only.
+ * Rejects protocol-relative, backslash, absolute and non-admin targets.
+ */
+export function safeAdminNext(next: string | null | undefined): string {
+  if (!next) return "/admin";
+  if (
+    !next.startsWith("/admin") ||
+    next.startsWith("//") ||
+    next.includes("\\") ||
+    next.includes("://")
+  ) {
+    return "/admin";
+  }
+  try {
+    const url = new URL(next, "http://zenpanel.local");
+    if (url.origin !== "http://zenpanel.local") return "/admin";
+    if (url.pathname !== "/admin" && !url.pathname.startsWith("/admin/")) {
+      return "/admin";
+    }
+    if (url.pathname === "/admin/login") return "/admin";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/admin";
+  }
+}

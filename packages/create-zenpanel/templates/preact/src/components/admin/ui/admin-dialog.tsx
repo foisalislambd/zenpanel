@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { isTopOverlay, popOverlay, pushOverlay } from "@/lib/overlay-stack";
 import { AlertTriangle, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +20,8 @@ function useDialogBehavior(
 
   useEffect(() => {
     if (!open) return;
+    const token = Symbol("dialog");
+    pushOverlay(token);
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const first =
@@ -30,20 +33,36 @@ function useDialogBehavior(
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    function focusables() {
+      if (!panel) return [];
+      return [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (n) => n.offsetParent !== null || n === document.activeElement,
+      );
+    }
+
     function onKeyDown(e: KeyboardEvent) {
+      if (!isTopOverlay(token)) return;
       if (e.key === "Escape") {
+        e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();
         return;
       }
       if (e.key !== "Tab" || !panel) return;
-      const nodes = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-        (n) => n.offsetParent !== null,
-      );
-      if (nodes.length === 0) return;
+      const nodes = focusables();
+      if (nodes.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
       const firstNode = nodes[0];
       const lastNode = nodes[nodes.length - 1];
-      if (e.shiftKey && document.activeElement === firstNode) {
+      const inside = panel.contains(document.activeElement);
+      if (!inside) {
+        // Trap pulls focus back in if it escaped the dialog.
+        e.preventDefault();
+        (e.shiftKey ? lastNode : firstNode).focus();
+      } else if (e.shiftKey && document.activeElement === firstNode) {
         e.preventDefault();
         lastNode.focus();
       } else if (!e.shiftKey && document.activeElement === lastNode) {
@@ -52,9 +71,20 @@ function useDialogBehavior(
       }
     }
 
+    function onFocusIn(e: FocusEvent) {
+      if (!isTopOverlay(token) || !panel) return;
+      if (e.target instanceof Node && !panel.contains(e.target)) {
+        const nodes = focusables();
+        (nodes[0] ?? panel).focus();
+      }
+    }
+
     document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn, true);
     return () => {
+      popOverlay(token);
       document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("focusin", onFocusIn, true);
       document.body.style.overflow = prevOverflow;
       previouslyFocused?.focus?.();
     };
@@ -108,7 +138,7 @@ export function AdminDialog({
       )}
     >
       <div
-        className="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]"
+        className="admin-overlay absolute inset-0 bg-gray-950/50"
         onClick={onClose}
         aria-hidden
       />
@@ -143,7 +173,7 @@ export function AdminDialog({
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
+            className="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
             aria-label="Close"
           >
             <X className="h-5 w-5" aria-hidden />
@@ -236,7 +266,7 @@ export function AdminDialogShell({
   useDialogBehavior(true, panelRef, onClose, initialFocusRef);
   return createPortal(
     <div className="admin-portal fixed inset-0 z-[60] flex items-start justify-center p-3 pt-[10vh] sm:p-4">
-      <div className="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className="admin-overlay absolute inset-0 bg-gray-950/50" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"

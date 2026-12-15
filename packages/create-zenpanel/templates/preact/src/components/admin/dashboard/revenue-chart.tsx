@@ -16,21 +16,22 @@ const RANGES = [
   { days: 90, label: "90D" },
 ] as const;
 
-const SERIES_END = new Date(2026, 8, 22);
-
 function seriesFor(data: ChartDataPoint[], days: number): ChartDataPoint[] {
   if (data.length === 0) return [];
   const points: ChartDataPoint[] = [];
+  // Series always ends today.
+  const end = new Date();
+  end.setHours(12, 0, 0, 0);
 
   for (let ago = days - 1; ago >= 0; ago--) {
-    const date = new Date(SERIES_END);
-    date.setDate(SERIES_END.getDate() - ago);
+    const date = new Date(end);
+    date.setDate(end.getDate() - ago);
     const known = ago < data.length ? data[data.length - 1 - ago] : undefined;
     const seed = (date.getDate() * 17 + date.getMonth() * 13) % 97;
     points.push({
       label:
-        days <= 7 && known
-          ? known.label
+        days <= 7
+          ? date.toLocaleDateString(undefined, { weekday: "short" })
           : date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       revenue: known?.revenue ?? 3200 + ((seed * 61) % 5400),
       orders: known?.orders ?? 2 + (seed % 8),
@@ -122,9 +123,9 @@ export function RevenueChart({ data }: Props) {
                     setActive(null);
                   }}
                   aria-pressed={selected}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                  className={`min-h-8 min-w-9 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition ${
                     selected
-                      ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white"
+                      ? "bg-white text-gray-900 dark:bg-gray-800 dark:text-white"
                       : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
                   }`}
                 >
@@ -143,15 +144,33 @@ export function RevenueChart({ data }: Props) {
           </div>
         ) : (
           <div
-            className="relative w-full"
+            className="relative w-full min-w-0 overflow-hidden"
             style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+            tabIndex={0}
+            role="img"
+            aria-label={`${chartSummary}. Use left and right arrow keys to inspect each day.`}
             onMouseLeave={() => setActive(null)}
+            onFocus={() => setActive((current) => current ?? points.length - 1)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                setActive((current) => Math.min(points.length - 1, (current ?? -1) + 1));
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                setActive((current) => Math.max(0, (current ?? points.length) - 1));
+              } else if (e.key === "Home") {
+                e.preventDefault();
+                setActive(0);
+              } else if (e.key === "End") {
+                e.preventDefault();
+                setActive(points.length - 1);
+              }
+            }}
           >
             <svg
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               className="h-full w-full"
-              role="img"
-              aria-label={chartSummary}
+              aria-hidden
             >
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -209,12 +228,12 @@ export function RevenueChart({ data }: Props) {
               )}
 
               {points.map((point, index) => (
-                <g key={point.label}>
+                <g key={`${point.label}-${index}`}>
                   {showsLabel(index, series.length) && (
                     <text
                       x={point.x}
                       y={HEIGHT - 8}
-                      textAnchor="middle"
+                      textAnchor={index === 0 ? "start" : index === series.length - 1 ? "end" : "middle"}
                       className="fill-gray-500 text-[11px] dark:fill-gray-400"
                     >
                       {point.label}
@@ -240,6 +259,7 @@ export function RevenueChart({ data }: Props) {
                     height={innerH}
                     fill="transparent"
                     onMouseEnter={() => setActive(index)}
+                    onPointerDown={() => setActive(index)}
                   />
                 </g>
               ))}
@@ -250,8 +270,8 @@ export function RevenueChart({ data }: Props) {
               <div
                 className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
                 style={{
-                  left: `${(activePoint.x / WIDTH) * 100}%`,
-                  top: `${(activePoint.y / HEIGHT) * 100}%`,
+                  left: `${Math.min(88, Math.max(12, (activePoint.x / WIDTH) * 100))}%`,
+                  top: `${Math.max(18, (activePoint.y / HEIGHT) * 100)}%`,
                 }}
               >
                 <p className="font-medium text-gray-900 dark:text-white">{activePoint.label}</p>
@@ -261,6 +281,13 @@ export function RevenueChart({ data }: Props) {
               </div>
             )}
           </div>
+        )}
+        {series.length > 0 && (
+          <p className="sr-only" aria-live="polite">
+            {activePoint
+              ? `${activePoint.label}: ${formatCurrency(activePoint.revenue)} · ${activePoint.orders} orders`
+              : chartSummary}
+          </p>
         )}
       </div>
     </div>

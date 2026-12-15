@@ -118,7 +118,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   return (
     <AdminDialogShell onClose={onClose} label="Search" initialFocusRef={inputRef} className="max-w-xl sm:mt-[12vh] sm:self-start">
       <div className="flex items-center gap-3 border-b border-gray-200 px-4 dark:border-gray-800">
-        <Search className="h-5 w-5 shrink-0 text-gray-400" aria-hidden />
+        <Search className="h-5 w-5 shrink-0 text-gray-500" aria-hidden />
         <input
           ref={inputRef}
           value={query}
@@ -128,7 +128,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           }}
           onKeyDown={onKeyDown}
           placeholder="Search pages and actions…"
-          className="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+          className="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-500 focus:outline-none dark:text-white"
           role="combobox"
           aria-expanded="true"
           aria-controls={listId}

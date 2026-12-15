@@ -1,5 +1,6 @@
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
 import { AdminLoading } from "@/components/admin/ui/admin-loading";
+import { adminNextFromUrl } from "@/lib/admin-nav";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 
@@ -10,7 +11,7 @@ export function AdminGuestGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && admin) {
-      navigate("/admin", { replace: true });
+      navigate(adminNextFromUrl(), { replace: true });
     }
   }, [admin, loading, navigate]);
 

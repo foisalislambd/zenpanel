@@ -16,28 +16,27 @@ const RANGES = [
   { days: 90, label: "90D" },
 ] as const;
 
-const SERIES_END = new Date(2026, 8, 22);
-
+/**
+ * `data` is a dated sample series ending today (`label` = ISO date).
+ * Ranges slice the most recent days — no fabricated or stale points.
+ * Short/non-ISO series (custom API) are shown as-is, capped to the range.
+ */
 function seriesFor(data: ChartDataPoint[], days: number): ChartDataPoint[] {
-  if (data.length === 0) return [];
-  const points: ChartDataPoint[] = [];
+  return data.slice(-days);
+}
 
-  for (let ago = days - 1; ago >= 0; ago--) {
-    const date = new Date(SERIES_END);
-    date.setDate(SERIES_END.getDate() - ago);
-    const known = ago < data.length ? data[data.length - 1 - ago] : undefined;
-    const seed = (date.getDate() * 17 + date.getMonth() * 13) % 97;
-    points.push({
-      label:
-        days <= 7 && known
-          ? known.label
-          : date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      revenue: known?.revenue ?? 3200 + ((seed * 61) % 5400),
-      orders: known?.orders ?? 2 + (seed % 8),
-    });
-  }
+function formatPointLabel(label: string, days: number) {
+  const date = new Date(`${label}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return label;
+  return days <= 7
+    ? date.toLocaleDateString(undefined, { weekday: "short" })
+    : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 
-  return points;
+function formatPointDate(label: string) {
+  const date = new Date(`${label}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return label;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
 function showsLabel(index: number, count: number) {
@@ -122,9 +121,9 @@ export function RevenueChart({ data }: Props) {
                     setActive(null);
                   }}
                   aria-pressed={selected}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                  className={`min-h-8 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition ${
                     selected
-                      ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white"
+                      ? "bg-white text-gray-900 dark:bg-gray-800 dark:text-white"
                       : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
                   }`}
                 >
@@ -136,16 +135,36 @@ export function RevenueChart({ data }: Props) {
         }
       />
 
-      <div className="px-3 pt-3 pb-4 sm:px-5">
+      <div className="px-2 pt-3 pb-4 sm:px-5">
         {series.length === 0 ? (
           <div className="flex h-52 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             No revenue data yet
           </div>
         ) : (
+          <>
+          <p className="sr-only" aria-live="polite">
+            {activePoint
+              ? `${formatPointDate(activePoint.label)}: ${formatCurrency(activePoint.revenue)} · ${activePoint.orders} orders`
+              : chartSummary}
+          </p>
           <div
-            className="relative w-full"
+            className="relative w-full touch-pan-y"
             style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
             onMouseLeave={() => setActive(null)}
+            tabIndex={0}
+            role="img"
+            aria-label={`${chartSummary}. Use left and right arrow keys to inspect each day.`}
+            onFocus={() => setActive((a) => a ?? series.length - 1)}
+            onBlur={() => setActive(null)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              e.preventDefault();
+              setActive((a) => {
+                const current = a ?? series.length - 1;
+                const next = e.key === "ArrowLeft" ? current - 1 : current + 1;
+                return Math.min(series.length - 1, Math.max(0, next));
+              });
+            }}
           >
             <svg
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -177,7 +196,7 @@ export function RevenueChart({ data }: Props) {
                       x={PAD.l - 8}
                       y={y + 4}
                       textAnchor="end"
-                      className="fill-gray-400 text-[11px] dark:fill-gray-500"
+                      className="fill-gray-500 text-[11px] dark:fill-gray-400"
                     >
                       {axisMoney(tick)}
                     </text>
@@ -209,7 +228,7 @@ export function RevenueChart({ data }: Props) {
               )}
 
               {points.map((point, index) => (
-                <g key={point.label}>
+                <g key={`${point.label}-${index}`}>
                   {showsLabel(index, series.length) && (
                     <text
                       x={point.x}
@@ -217,7 +236,7 @@ export function RevenueChart({ data }: Props) {
                       textAnchor="middle"
                       className="fill-gray-500 text-[11px] dark:fill-gray-400"
                     >
-                      {point.label}
+                      {formatPointLabel(point.label, days)}
                     </text>
                   )}
                   {(series.length <= 14 || active === index) && (
@@ -240,6 +259,7 @@ export function RevenueChart({ data }: Props) {
                     height={innerH}
                     fill="transparent"
                     onMouseEnter={() => setActive(index)}
+                    onClick={() => setActive(index)}
                   />
                 </g>
               ))}
@@ -248,19 +268,21 @@ export function RevenueChart({ data }: Props) {
 
             {activePoint && (
               <div
-                className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                className="pointer-events-none absolute z-10 -translate-y-[calc(100%+10px)] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg dark:border-gray-700 dark:bg-gray-900"
                 style={{
-                  left: `${(activePoint.x / WIDTH) * 100}%`,
-                  top: `${(activePoint.y / HEIGHT) * 100}%`,
+                  left: `clamp(56px, ${(activePoint.x / WIDTH) * 100}%, calc(100% - 56px))`,
+                  top: `${Math.max(18, (activePoint.y / HEIGHT) * 100)}%`,
+                  transform: "translate(-50%, calc(-100% - 10px))",
                 }}
               >
-                <p className="font-medium text-gray-900 dark:text-white">{activePoint.label}</p>
+                <p className="font-medium text-gray-900 dark:text-white">{formatPointDate(activePoint.label)}</p>
                 <p className="text-gray-500 dark:text-gray-400">
                   {formatCurrency(activePoint.revenue)} · {activePoint.orders} orders
                 </p>
               </div>
             )}
           </div>
+          </>
         )}
       </div>
     </div>

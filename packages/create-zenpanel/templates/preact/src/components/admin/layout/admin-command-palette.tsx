@@ -103,6 +103,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   }, [activeIndex, listId]);
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((i) => (i + 1) % Math.max(1, results.length));
@@ -128,7 +129,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           }}
           onKeyDown={onKeyDown}
           placeholder="Search pages and actions…"
-          className="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+          className="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-500 dark:text-white"
           role="combobox"
           aria-expanded="true"
           aria-controls={listId}
@@ -164,7 +165,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                 onMouseMove={() => setActive(index)}
                 onClick={() => c.run()}
                 className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
+                  "flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
                   selected
                     ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
                     : "text-gray-700 dark:text-gray-300",

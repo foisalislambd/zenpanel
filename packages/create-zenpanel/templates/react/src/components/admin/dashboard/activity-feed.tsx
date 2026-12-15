@@ -104,7 +104,7 @@ export function ActivityFeed({ items }: Props) {
                     {item.meta}
                   </span>
                 )}
-                <span className="shrink-0 text-xs tabular-nums text-gray-400">
+                <span className="shrink-0 text-xs tabular-nums text-gray-500">
                   {formatRelativeTime(item.timestamp)}
                 </span>
               </li>
