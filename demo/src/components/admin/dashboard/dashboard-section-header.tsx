@@ -15,8 +15,8 @@ export function DashboardSectionHeader({
   trailing,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gray-200 px-4 py-3 sm:px-5 dark:border-gray-800">
-      <h2 className="text-sm font-semibold text-gray-900 dark:text-white">{title}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gray-200 px-4 py-2 sm:px-5 dark:border-gray-800">
+      <h2 className="text-[13px] font-semibold text-gray-900 dark:text-white">{title}</h2>
       {trailing}
       {href && !trailing && (
         <Link

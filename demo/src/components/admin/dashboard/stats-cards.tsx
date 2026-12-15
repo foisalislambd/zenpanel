@@ -1,11 +1,15 @@
 import type { DashboardStats } from "@/lib/admin-api";
 import { formatCurrency } from "@/lib/format";
 import {
+  Briefcase,
   DollarSign,
   FolderKanban,
+  FolderTree,
   Mail,
   MessageCircle,
   Newspaper,
+  Package,
+  Receipt,
   ShieldCheck,
   ShoppingCart,
   Users,
@@ -52,7 +56,7 @@ function StatCard({
 
 export function StatsCards({ stats }: Props) {
   return (
-    <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-8">
+    <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
       <StatCard
         label="Revenue"
         value={formatCurrency(stats.totalRevenue)}
@@ -100,6 +104,30 @@ export function StatsCards({ stats }: Props) {
         value={stats.totalAdmins.toLocaleString()}
         icon={<ShieldCheck className="h-[18px] w-[18px] text-indigo-600 dark:text-indigo-400" />}
         iconBg="bg-indigo-50 dark:bg-indigo-500/15"
+      />
+      <StatCard
+        label="Services"
+        value={stats.totalServices.toLocaleString()}
+        icon={<Briefcase className="h-[18px] w-[18px] text-teal-600 dark:text-teal-400" />}
+        iconBg="bg-teal-50 dark:bg-teal-500/15"
+      />
+      <StatCard
+        label="Products"
+        value={stats.totalProducts.toLocaleString()}
+        icon={<Package className="h-[18px] w-[18px] text-orange-600 dark:text-orange-400" />}
+        iconBg="bg-orange-50 dark:bg-orange-500/15"
+      />
+      <StatCard
+        label="Categories"
+        value={stats.totalCategories.toLocaleString()}
+        icon={<FolderTree className="h-[18px] w-[18px] text-lime-600 dark:text-lime-400" />}
+        iconBg="bg-lime-50 dark:bg-lime-500/15"
+      />
+      <StatCard
+        label="Service orders"
+        value={stats.totalServiceOrders.toLocaleString()}
+        icon={<Receipt className="h-[18px] w-[18px] text-fuchsia-600 dark:text-fuchsia-400" />}
+        iconBg="bg-fuchsia-50 dark:bg-fuchsia-500/15"
       />
     </div>
   );

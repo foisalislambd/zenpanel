@@ -6,9 +6,9 @@ import { RouterLink } from '@angular/router';
   imports: [RouterLink],
   template: `
     <div
-      class="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5 dark:border-gray-800"
+      class="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-2 sm:px-5 dark:border-gray-800"
     >
-      <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ title }}</h2>
+      <h2 class="text-[13px] font-semibold text-gray-900 dark:text-white">{{ title }}</h2>
       <ng-content select="[trailing]" />
       @if (href && !hasTrailing) {
         <a

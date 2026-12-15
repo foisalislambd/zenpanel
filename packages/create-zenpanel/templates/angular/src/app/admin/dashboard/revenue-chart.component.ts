@@ -279,7 +279,7 @@ export class RevenueChartComponent {
 
   rangeButtonClass(selected: boolean): string {
     const base =
-      'inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 py-1 text-xs font-medium transition';
+      'inline-flex min-h-8 min-w-9 items-center justify-center rounded-md px-2.5 py-0.5 text-[11px] font-medium transition';
     return selected
       ? `${base} bg-white text-gray-900 dark:bg-gray-800 dark:text-white`
       : `${base} text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200`;

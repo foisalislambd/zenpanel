@@ -43,8 +43,8 @@ export function AdminDashboardSkeleton() {
     <div className="admin-content space-y-5" role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">Loading dashboard…</span>
       <AdminSkeleton className="h-[136px] w-full rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-8">
-        {Array.from({ length: 8 }, (_, i) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {Array.from({ length: 12 }, (_, i) => (
           <div key={i} className="admin-card flex items-center justify-between p-4">
             <div className="space-y-2">
               <AdminSkeleton className="h-3 w-16" />

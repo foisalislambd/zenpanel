@@ -121,7 +121,7 @@ export function RevenueChart({ data }: Props) {
                     setActive(null);
                   }}
                   aria-pressed={selected}
-                  className={`min-h-10 rounded-md px-3 py-1 text-xs font-medium transition ${
+                  className={`min-h-8 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition ${
                     selected
                       ? "bg-white text-gray-900 dark:bg-gray-800 dark:text-white"
                       : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
