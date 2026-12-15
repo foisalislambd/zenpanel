@@ -35,6 +35,8 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+!**/.env.example
 
 # vercel
 .vercel
@@ -46,3 +48,7 @@ next-env.d.ts
 # local scaffold test output
 /tmp-*/
 /test-*/
+
+# zenpanel install backups
+.zenpanel-backup/
+**/.zenpanel-backup/

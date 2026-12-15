@@ -27,12 +27,12 @@ export function DocsLayout() {
 
   return (
     <div className="admin-docs min-h-dvh bg-[#f7f8fb] text-gray-900 dark:bg-gray-950 dark:text-white">
-      <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/90 backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/90">
+      <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white dark:border-gray-800 dark:bg-gray-950">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 lg:hidden dark:border-gray-800 dark:text-gray-300"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-600 lg:hidden dark:border-gray-800 dark:text-gray-300"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((open) => !open)}
@@ -52,11 +52,11 @@ export function DocsLayout() {
           <div className="flex items-center gap-2">
             <Link
               to="/admin/login"
-              className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 sm:inline-flex dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="hidden h-10 items-center rounded-lg px-3 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 sm:inline-flex dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white"
             >
               Admin
             </Link>
-            <AdminThemeToggle className="h-9 w-9" />
+            <AdminThemeToggle />
           </div>
         </div>
       </header>

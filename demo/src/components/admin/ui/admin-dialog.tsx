@@ -1,3 +1,4 @@
+import { adminDialogStack } from "@/lib/admin-dialog-stack";
 import { cn } from "@/lib/cn";
 import { AlertTriangle, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
@@ -5,6 +6,8 @@ import { createPortal } from "react-dom";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+const dialogStack = adminDialogStack;
 
 function useDialogBehavior(
   open: boolean,
@@ -19,6 +22,9 @@ function useDialogBehavior(
 
   useEffect(() => {
     if (!open) return;
+    const id = Symbol("admin-dialog");
+    dialogStack.push(id);
+    const isTop = () => dialogStack[dialogStack.length - 1] === id;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const first =
@@ -31,7 +37,9 @@ function useDialogBehavior(
     document.body.style.overflow = "hidden";
 
     function onKeyDown(e: KeyboardEvent) {
+      if (!isTop()) return;
       if (e.key === "Escape") {
+        e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();
         return;
@@ -40,13 +48,22 @@ function useDialogBehavior(
       const nodes = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
         (n) => n.offsetParent !== null,
       );
-      if (nodes.length === 0) return;
+      if (nodes.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
       const firstNode = nodes[0];
       const lastNode = nodes[nodes.length - 1];
-      if (e.shiftKey && document.activeElement === firstNode) {
+      const active = document.activeElement;
+      // Pull focus back in if it somehow landed outside the dialog.
+      if (!active || !panel.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? lastNode : firstNode).focus();
+      } else if (e.shiftKey && active === firstNode) {
         e.preventDefault();
         lastNode.focus();
-      } else if (!e.shiftKey && document.activeElement === lastNode) {
+      } else if (!e.shiftKey && active === lastNode) {
         e.preventDefault();
         firstNode.focus();
       }
@@ -55,8 +72,10 @@ function useDialogBehavior(
     document.addEventListener("keydown", onKeyDown, true);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
-      document.body.style.overflow = prevOverflow;
-      previouslyFocused?.focus?.();
+      const index = dialogStack.indexOf(id);
+      if (index >= 0) dialogStack.splice(index, 1);
+      if (dialogStack.length === 0) document.body.style.overflow = prevOverflow;
+      if (previouslyFocused?.isConnected) previouslyFocused.focus?.();
     };
   }, [open, panelRef, initialFocusRef]);
 }
@@ -143,7 +162,7 @@ export function AdminDialog({
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
+            className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
             aria-label="Close"
           >
             <X className="h-5 w-5" aria-hidden />

@@ -33,6 +33,8 @@ export const adminConfig = {
       "Works on desktop and mobile",
     ],
   },
+  /** Demo only: prefill + show the preview credentials on the login page. */
+  previewLogin: { prefillDemoCredentials: true },
 };
 
 export type AdminNavItem = {
