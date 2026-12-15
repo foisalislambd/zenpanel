@@ -1,6 +1,7 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import type { PortalUserRow } from '@/app/lib/admin-api';
 import { DashboardSectionHeaderComponent } from './dashboard-section-header.component';
+import { formatDate } from '@/app/lib/format';
 
 const providerStyles: Record<string, string> = {
   email: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
@@ -39,7 +40,7 @@ type UserRow = PortalUserRow & { providerStyle: string; joinedLabel: string };
                   >{{ user.authProvider }}</span
                 >
               </div>
-              <p class="mt-1.5 text-xs text-gray-400">{{ user.joinedLabel }}</p>
+              <p class="mt-1.5 text-xs text-gray-500">{{ user.joinedLabel }}</p>
             </li>
           }
         </ul>
@@ -91,7 +92,7 @@ export class RecentUsersTableComponent implements OnChanges {
     this.rows = this.users.map((user) => ({
       ...user,
       providerStyle: providerStyles[user.authProvider] ?? fallbackProviderStyle,
-      joinedLabel: new Date(user.createdAt).toLocaleDateString(),
+      joinedLabel: formatDate(user.createdAt),
     }));
   }
 }

@@ -15,13 +15,13 @@ import { IconComponent } from '@/app/shared/icon.component';
         <nav aria-label="Breadcrumb" class="mb-1.5">
           <ol class="flex flex-wrap items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
             <li>
-              <a routerLink="/admin" class="rounded hover:text-gray-900 dark:hover:text-white">Dashboard</a>
+              <a routerLink="/admin" class="inline-flex min-h-10 items-center rounded hover:text-gray-900 dark:hover:text-white">Dashboard</a>
             </li>
             @if (section() && section() !== 'Overview') {
-              <app-icon name="chevron-right" [size]="14" class="opacity-60" />
+              <li aria-hidden="true"><app-icon name="chevron-right" [size]="14" class="opacity-60" /></li>
               <li>{{ section() }}</li>
             }
-            <app-icon name="chevron-right" [size]="14" class="opacity-60" />
+            <li aria-hidden="true"><app-icon name="chevron-right" [size]="14" class="opacity-60" /></li>
             <li aria-current="page" class="text-gray-700 dark:text-gray-200">{{ title() }}</li>
           </ol>
         </nav>

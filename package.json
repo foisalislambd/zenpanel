@@ -25,7 +25,7 @@
     "create-zenpanel"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "workspaces": [
     "packages/*"
@@ -45,6 +45,8 @@
     "dev:vue": "node scripts/template.mjs vue",
     "dev:html": "node scripts/template.mjs html",
     "dev:astro": "node scripts/template.mjs astro",
-    "dev:angular": "node scripts/template.mjs angular"
+    "dev:angular": "node scripts/template.mjs angular",
+    "smoke:cli": "node scripts/smoke-cli.mjs",
+    "check:tarball": "node scripts/check-tarball.mjs"
   }
 }

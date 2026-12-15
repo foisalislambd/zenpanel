@@ -3,6 +3,7 @@ import { AdminFormFieldComponent } from '@/app/admin/ui/admin-form-field.compone
 import { AuthService } from '@/app/core/auth.service';
 import { ToastService } from '@/app/core/toast.service';
 import { firstError, validateAccount, type FieldErrors } from '@/app/lib/admin-forms';
+import { formatDateTime } from '@/app/lib/format';
 import { adminInputClass, adminInputErrorClass, fieldDescribedBy } from '@/app/lib/admin-ui';
 import { SettingsCardComponent } from './settings-card.component';
 
@@ -18,7 +19,7 @@ import { SettingsCardComponent } from './settings-card.component';
           <input
             id="settings-username"
             [value]="username()"
-            (input)="username.set($any($event.target).value)"
+            (input)="setUsername($any($event.target).value)"
             autocomplete="username"
             [attr.aria-invalid]="!!errors().username"
             [attr.aria-describedby]="describedBy('settings-username', errors().username)"
@@ -30,7 +31,7 @@ import { SettingsCardComponent } from './settings-card.component';
             id="settings-email"
             type="email"
             [value]="email()"
-            (input)="email.set($any($event.target).value)"
+            (input)="setEmail($any($event.target).value)"
             autocomplete="email"
             [attr.aria-invalid]="!!errors().email"
             [attr.aria-describedby]="describedBy('settings-email', errors().email)"
@@ -64,10 +65,17 @@ export class AccountSettingsComponent {
   readonly dirty = computed(
     () => this.username() !== (this.auth.admin()?.username ?? '') || this.email() !== (this.auth.admin()?.email ?? ''),
   );
-  readonly lastLogin = computed(() => {
-    const at = this.auth.admin()?.lastLoginAt;
-    return at ? new Date(at).toLocaleString() : '-';
-  });
+  readonly lastLogin = computed(() => formatDateTime(this.auth.admin()?.lastLoginAt));
+
+  setUsername(value: string): void {
+    this.username.set(value);
+    this.errors.update((e) => ({ ...e, username: undefined }));
+  }
+
+  setEmail(value: string): void {
+    this.email.set(value);
+    this.errors.update((e) => ({ ...e, email: undefined }));
+  }
 
   cls(error?: string): string {
     return error ? `${adminInputClass} ${adminInputErrorClass}` : adminInputClass;
@@ -89,6 +97,9 @@ export class AccountSettingsComponent {
       return;
     }
     this.auth.updateProfile({ username: this.username().trim(), email: this.email().trim() });
-    this.toaster.toast({ title: 'Profile updated', description: 'Your account details were saved.' });
+    this.toaster.toast({
+      title: 'Profile updated (preview)',
+      description: 'Preview only - kept in this session until you connect your API.',
+    });
   }
 }

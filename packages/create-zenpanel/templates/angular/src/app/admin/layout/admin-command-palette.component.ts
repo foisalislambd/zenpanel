@@ -26,7 +26,7 @@ const listId = 'zp-command-palette';
   template: `
     <div #root class="admin-portal fixed inset-0 z-[60] flex items-start justify-center p-3 pt-[10vh] sm:p-4">
       <div
-        class="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]"
+        class="admin-overlay absolute inset-0 bg-gray-950/50"
         aria-hidden="true"
         (click)="closed.emit()"
       ></div>
@@ -39,12 +39,12 @@ const listId = 'zp-command-palette';
         class="admin-dialog relative w-full max-w-xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl outline-none sm:mt-[12vh] sm:self-start dark:border-gray-800 dark:bg-gray-900"
       >
         <div class="flex items-center gap-3 border-b border-gray-200 px-4 dark:border-gray-800">
-          <app-icon name="search" [size]="20" class="text-gray-400" />
+          <app-icon name="search" [size]="20" class="text-gray-500" />
           <input
             [value]="query()"
             data-autofocus
             placeholder="Search pages and actions…"
-            class="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+            class="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-500 focus:outline-none dark:text-white"
             role="combobox"
             aria-expanded="true"
             [attr.aria-controls]="listId"
@@ -155,6 +155,7 @@ export class AdminCommandPaletteComponent {
   }
 
   onKeyDown(e: KeyboardEvent): void {
+    if (e.isComposing || e.keyCode === 229) return;
     const count = Math.max(1, this.results().length);
     if (e.key === 'ArrowDown') {
       e.preventDefault();

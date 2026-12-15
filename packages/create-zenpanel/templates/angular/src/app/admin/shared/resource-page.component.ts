@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, inject, input, signal, type WritableSignal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal, type WritableSignal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminPageHeaderComponent } from '@/app/admin/layout/admin-page-header.component';
 import { ResourceEditorComponent, type ResourceInput } from '@/app/admin/shared/resource-editor.component';
@@ -22,7 +23,7 @@ import {
   type ResourceSortKey,
   type ResourceStatusFilter,
 } from '@/app/lib/admin-resources';
-import { formatDate } from '@/app/lib/format';
+import { formatDate, formatDateTime } from '@/app/lib/format';
 import { ADMIN_PAGE_SIZE, slicePage } from '@/app/lib/pagination';
 import { downloadCsv, nextSort, type SortState } from '@/app/lib/sort';
 import { IconComponent } from '@/app/shared/icon.component';
@@ -70,20 +71,20 @@ export type { ResourceInput };
           <app-icon
             name="search"
             [size]="16"
-            class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400"
+            class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-500"
           />
           <input
             type="search"
             [value]="query()"
             (input)="setQuery($any($event.target).value)"
             [placeholder]="searchPlaceholder()"
-            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-11 pl-10 text-base text-gray-900 sm:text-sm placeholder:text-gray-500 focus:border-brand-300 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             [attr.aria-label]="'Search ' + plural()"
           />
           @if (query()) {
             <button
               type="button"
-              class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
               (click)="setQuery('')"
             >
@@ -103,7 +104,7 @@ export type { ResourceInput };
         @if (filtered().length === 0) {
           <div class="flex flex-col items-center px-6 py-16 text-center">
             <span
-              class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500"
+              class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500"
             >
               <app-icon [name]="items().length === 0 ? 'inbox' : 'search-x'" [size]="24" />
             </span>
@@ -306,6 +307,7 @@ export class ResourcePageComponent implements OnInit {
   private readonly toaster = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   private collection!: WritableSignal<AdminResource[]>;
   readonly items = computed(() => this.collection());
@@ -337,7 +339,19 @@ export class ResourcePageComponent implements OnInit {
 
   ngOnInit(): void {
     this.collection = this.store.collection(`resource:${this.resourceLabel()}`, this.initialItems());
-    if (this.route.snapshot.queryParamMap.get('new') === '1') this.editing.set('new');
+    // Reactive: palette/quick-action links can add ?new=1 while already here.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        if (params.get('new') !== '1') return;
+        this.editing.set('new');
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { new: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
   }
 
   statusText(s: AdminResourceStatus): string {
@@ -345,7 +359,7 @@ export class ResourcePageComponent implements OnInit {
   }
 
   toLocale(iso: string): string {
-    return new Date(iso).toLocaleString();
+    return formatDateTime(iso);
   }
 
   bind<T>(target: WritableSignal<T | null>, value: T): () => void {
@@ -410,16 +424,25 @@ export class ResourcePageComponent implements OnInit {
           ? await onCreate(input)
           : { id: previewId(label.slice(0, 3)), updatedAt: new Date().toISOString(), ...input };
         this.collection.update((list) => [created, ...list]);
-        this.statusFilter.set('all');
-        this.page.set(1);
-        this.toaster.toast({ title: `${capitalize(label)} created`, description: `“${created.title}” was added.` });
+        this.clearFilters();
+        this.toaster.toast({
+          title: onCreate ? `${capitalize(label)} created` : `${capitalize(label)} created (preview)`,
+          description: onCreate
+            ? `“${created.title}” was added.`
+            : `Preview only - “${created.title}” is kept in this session.`,
+        });
       } else if (target) {
         const onUpdate = this.onUpdate();
         const updated = onUpdate
           ? await onUpdate(target, input)
           : { ...target, ...input, updatedAt: new Date().toISOString() };
         this.collection.update((list) => list.map((i) => (i.id === target.id ? updated : i)));
-        this.toaster.toast({ title: 'Changes saved', description: `“${updated.title}” was updated.` });
+        this.toaster.toast({
+          title: onUpdate ? 'Changes saved' : 'Changes saved (preview)',
+          description: onUpdate
+            ? `“${updated.title}” was updated.`
+            : `Preview only - “${updated.title}” is kept in this session.`,
+        });
       }
       this.closeEditor();
     } catch (err) {
@@ -435,8 +458,10 @@ export class ResourcePageComponent implements OnInit {
       await this.onDelete()?.(target);
       this.collection.update((list) => list.filter((i) => i.id !== target.id));
       this.toaster.toast({
-        title: `${capitalize(this.label())} deleted`,
-        description: `“${target.title}” was removed.`,
+        title: `${capitalize(this.label())} deleted${this.onDelete() ? '' : ' (preview)'}`,
+        description: this.onDelete()
+          ? `“${target.title}” was removed.`
+          : `Preview only - “${target.title}” is removed from this session.`,
       });
     } catch (err) {
       this.toaster.toast({ variant: 'error', title: 'Could not delete', description: errMsg(err) });

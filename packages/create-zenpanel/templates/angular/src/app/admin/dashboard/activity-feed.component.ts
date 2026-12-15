@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 import type { ActivityItem, ActivityType } from '@/app/lib/admin-api';
 import { IconComponent } from '@/app/shared/icon.component';
+import { formatDate } from '@/app/lib/format';
 import { DashboardSectionHeaderComponent } from './dashboard-section-header.component';
 
 const activityConfig: Record<ActivityType, { icon: string; color: string; bg: string }> = {
@@ -27,7 +28,9 @@ const activityConfig: Record<ActivityType, { icon: string; color: string; bg: st
 const fallbackConfig = { icon: 'activity', color: 'text-gray-600 dark:text-gray-400', bg: 'bg-gray-100 dark:bg-gray-800' };
 
 function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return '-';
+  const diff = Date.now() - then;
   const minutes = Math.floor(diff / 60000);
   if (minutes < 1) return 'Just now';
   if (minutes < 60) return `${minutes}m`;
@@ -35,7 +38,7 @@ function formatRelativeTime(iso: string): string {
   if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d`;
-  return new Date(iso).toLocaleDateString();
+  return formatDate(iso);
 }
 
 type ActivityRow = ActivityItem & { icon: string; color: string; bg: string; relativeTime: string };
@@ -73,7 +76,7 @@ type ActivityRow = ActivityItem & { icon: string; color: string; bg: string; rel
                   item.meta
                 }}</span>
               }
-              <span class="shrink-0 text-xs tabular-nums text-gray-400">{{ item.relativeTime }}</span>
+              <span class="shrink-0 text-xs tabular-nums text-gray-500">{{ item.relativeTime }}</span>
             </li>
           }
         </ul>

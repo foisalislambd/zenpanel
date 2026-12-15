@@ -10,6 +10,7 @@ Based on the latest Angular CLI scaffold (`@angular/*@^22`) with `@tailwindcss/p
 npm install
 npm run dev
 npm run build
+npm run preview  # production build via ng serve --configuration production
 ```
 
 Open [http://localhost:4200/admin/login](http://localhost:4200/admin/login).

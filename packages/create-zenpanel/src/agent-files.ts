@@ -45,8 +45,6 @@ function frameworkGuide(framework: FrameworkId): string {
     case "angular":
       return `- Angular app under \`src/app/\`. Admin routes open at \`/admin/login\` (ng serve, port 4200).
 - Branding: \`src/app/core/admin.config.ts\`. Sidebar: \`src/app/core/admin-nav.ts\`. Styles: \`src/admin.css\` imported from \`src/styles.css\`.`;
-    case "remix":
-      return `- Remix template is not available yet. Do not invent a Remix admin from other frameworks.`;
   }
 }
 
@@ -100,9 +98,15 @@ export function upsertZenpanelAgentRulesBlock(
       const after = existing.slice(endIdx + ZENPANEL_AGENT_RULES_END.length);
       return before + normalizedBlock + after;
     }
-    // Start marker without a matching end - replace from the start marker to EOF
-    // so a second install cannot append a duplicate block.
-    return existing.slice(0, startIdx) + normalizedBlock + eol;
+    // Start marker without a matching end (truncated/corrupt block).
+    // Never eat the content after it: it may be the user's own notes.
+    // Neutralise the orphan marker and append a fresh managed block.
+    const orphaned =
+      existing.slice(0, startIdx) +
+      "<!-- zenpanel-agent-rules: orphan start marker (missing END) - content below preserved -->" +
+      existing.slice(startIdx + ZENPANEL_AGENT_RULES_START.length);
+    const separator = /\r?\n$/.test(orphaned) ? eol : eol + eol;
+    return orphaned + separator + normalizedBlock + eol;
   }
 
   if (existing.length === 0) {
@@ -119,6 +123,56 @@ async function tryReadFile(filePath: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+export type AgentFilesPlan = {
+  /** Relative paths that would be created or changed. */
+  changedPaths: string[];
+  apply: () => Promise<AgentFilesResult>;
+};
+
+/**
+ * Compute what writeZenpanelAgentFiles would change, without writing.
+ * Install mode uses this so agent files sit under the same consent gate
+ * (conflict list + backup) as every other mutation.
+ */
+export async function planZenpanelAgentFiles(
+  projectDir: string,
+  framework: FrameworkId,
+): Promise<AgentFilesPlan> {
+  const agentsMdPath = path.join(projectDir, "AGENTS.md");
+  const claudeMdPath = path.join(projectDir, "CLAUDE.md");
+  const block = buildZenpanelAgentRulesBlock(framework);
+  const existingAgents = await tryReadFile(agentsMdPath);
+  const nextAgents = upsertZenpanelAgentRulesBlock(existingAgents ?? "", block);
+  const claudeExists = await fs.pathExists(claudeMdPath);
+
+  const changedPaths: string[] = [];
+  if (existingAgents === null || nextAgents !== existingAgents) {
+    changedPaths.push("AGENTS.md");
+  }
+  if (!claudeExists) changedPaths.push("CLAUDE.md");
+
+  return {
+    changedPaths,
+    apply: async () => {
+      let agentsMd: AgentFileAction;
+      if (existingAgents === null) {
+        await fs.writeFile(agentsMdPath, nextAgents, "utf8");
+        agentsMd = "created";
+      } else if (nextAgents === existingAgents) {
+        agentsMd = "unchanged";
+      } else {
+        await fs.writeFile(agentsMdPath, nextAgents, "utf8");
+        agentsMd = "updated";
+      }
+      if (!claudeExists) {
+        await fs.writeFile(claudeMdPath, CLAUDE_MD_CONTENT, "utf8");
+        return { agentsMd, claudeMd: "created" as const };
+      }
+      return { agentsMd, claudeMd: "skipped" as const };
+    },
+  };
 }
 
 /**

@@ -50,7 +50,7 @@ import { AdminSidebarComponent } from './admin-sidebar.component';
             [class.overflow-x-hidden]="!isFullBleedPage()"
           >
             <div
-              class="w-full"
+              class="mx-auto w-full max-w-[1600px]"
               [class.flex]="isFullBleedPage()"
               [class.h-full]="isFullBleedPage()"
               [class.min-h-0]="isFullBleedPage()"
@@ -110,6 +110,8 @@ export class AdminShellComponent {
     document.getElementById('admin-main')?.focus();
   }
 
+  private previousPath: string | null = null;
+
   constructor() {
     this.router.events
       .pipe(
@@ -117,7 +119,25 @@ export class AdminShellComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((e) => {
-        this.currentPath.set(normalizePathname(e.urlAfterRedirects.split('?')[0] ?? '/'));
+        const path = normalizePathname(e.urlAfterRedirects.split('?')[0] ?? '/');
+        this.currentPath.set(path);
+        const changed = this.previousPath !== null && this.previousPath !== path;
+        this.previousPath = path;
+        if (!changed) return;
+        // The window never scrolls in the shell; #admin-main does.
+        // Query-only changes (?new=1 strip, settings tabs) keep position/focus.
+        const main = document.getElementById('admin-main');
+        if (!main) return;
+        main.scrollTo({ top: 0 });
+        requestAnimationFrame(() => {
+          const heading = main.querySelector<HTMLElement>('h1');
+          if (heading) {
+            heading.setAttribute('tabindex', '-1');
+            heading.focus({ preventScroll: true });
+          } else {
+            main.focus({ preventScroll: true });
+          }
+        });
       });
   }
 }

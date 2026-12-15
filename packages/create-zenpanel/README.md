@@ -58,7 +58,13 @@ cd my-existing-app
 npm create zenpanel@latest
 # or
 npx create-zenpanel@latest --install
+# or into a specific directory
+npx create-zenpanel@latest --install my-existing-app --framework react
 ```
+
+Install mode lists every file it will create or overwrite and asks before
+touching anything; overwritten files are backed up to
+`.zenpanel-backup/<timestamp>/`.
 
 ## Options
 
@@ -67,8 +73,9 @@ npx create-zenpanel@latest --install
 | `-f, --framework <name>` | `nextjs`, `react`, `preact`, `solid`, `svelte`, `vue`, `html`, `astro`, or `angular` |
 | `--use-npm` / `--use-pnpm` / `--use-yarn` / `--use-bun` | Package manager |
 | `--skip-install` | Skip dependency installation |
-| `--force` | Overwrite existing admin files (install mode) |
-| `--install` | Force install-into-existing mode |
+| `--yes` | Accept the install-mode file list without prompting |
+| `--force` | Overwrite existing admin files (install mode, still listed + backed up) |
+| `--install [dir]` | Force install-into-existing mode, optionally into `dir` |
 
 Pass flags after `--` when using `npm create` (example: `npm create zenpanel@latest my-admin -- --framework react`).
 

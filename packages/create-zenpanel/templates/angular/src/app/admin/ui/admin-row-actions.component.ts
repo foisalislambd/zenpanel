@@ -63,7 +63,7 @@ export class AdminRowActionsComponent {
   }
 
   btnClass(handler?: () => void, danger = false): string {
-    const dim = this.size === 'md' ? 'h-9 w-9' : 'h-8 w-8';
+    const dim = 'h-10 w-10';
     const state = !this.enabled(handler)
       ? 'cursor-not-allowed opacity-70'
       : danger

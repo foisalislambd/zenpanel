@@ -13,7 +13,6 @@ All templates share the **same admin UI/UX** (Next.js is the visual source of tr
 | **HTML** | Plain HTML/CSS/JS + Tailwind CLI | `5173` | No Vite; static `serve` |
 | **Astro** | Astro 7 + Tailwind Vite plugin | `4321` | Vanilla JS (same as HTML), MPA |
 | **Angular** | Angular 22 + Tailwind | `4200` | Native Angular components |
-| **Remix** | - | - | Coming soon |
 
 ## Which should I choose?
 

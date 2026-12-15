@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IconComponent } from '@/app/shared/icon.component';
 import { DashboardSectionHeaderComponent } from './dashboard-section-header.component';
 
-const quickLinks = [
+const quickLinks: Array<{ name: string; href: string; icon: string; query?: Record<string, string> }> = [
   { name: 'Manage projects', href: '/admin/projects', icon: 'folder-kanban' },
   { name: 'Manage services', href: '/admin/services', icon: 'briefcase' },
   { name: 'View messages', href: '/admin/messages', icon: 'message-circle' },
@@ -35,9 +35,9 @@ type ProviderRow = { provider: string; count: number; pct: number };
               <a
                 [routerLink]="link.href"
                 [queryParams]="link.query"
-                class="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
+                class="flex min-h-10 items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
               >
-                <app-icon [name]="link.icon" [size]="16" class="shrink-0 text-gray-400" />
+                <app-icon [name]="link.icon" [size]="16" class="shrink-0 text-gray-500" />
                 <span class="min-w-0 flex-1">{{ link.name }}</span>
                 <app-icon
                   name="chevron-right"
@@ -59,7 +59,7 @@ type ProviderRow = { provider: string; count: number; pct: number };
                 <span class="capitalize text-gray-600 dark:text-gray-400">{{ row.provider }}</span>
                 <span class="font-medium tabular-nums text-gray-900 dark:text-white">
                   {{ row.count.toLocaleString() }}
-                  <span class="ml-1 text-xs font-normal text-gray-400">{{ row.pct }}%</span>
+                  <span class="ml-1 text-xs font-normal text-gray-500">{{ row.pct }}%</span>
                 </span>
               </div>
               <div class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
@@ -93,7 +93,10 @@ export class DashboardSidebarComponent implements OnChanges {
     this.providerRows = Object.entries(this.usersByProvider).map(([provider, count]) => ({
       provider,
       count,
-      pct: this.totalUsers > 0 ? Math.round((count / this.totalUsers) * 100) : 0,
+      pct:
+        this.totalUsers > 0
+          ? Math.min(100, Math.max(0, Math.round((count / this.totalUsers) * 100)))
+          : 0,
     }));
   }
 }

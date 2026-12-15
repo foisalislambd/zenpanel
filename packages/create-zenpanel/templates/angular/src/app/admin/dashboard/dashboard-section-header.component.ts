@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
       @if (href && !hasTrailing) {
         <a
           [routerLink]="href"
-          class="text-xs font-medium text-gray-500 transition hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+          class="inline-flex min-h-10 items-center text-xs font-medium text-gray-500 transition hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
         >
           {{ linkLabel }}
         </a>

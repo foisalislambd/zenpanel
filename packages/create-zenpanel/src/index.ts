@@ -2,9 +2,9 @@ import { Command } from "commander";
 import path from "node:path";
 import pc from "picocolors";
 import { createApp } from "./create-app";
-import { readPackageJson } from "./helpers";
+import { pathExists, readPackageJson } from "./helpers";
 import { installIntoExisting } from "./install";
-import { normalizeFrameworkId } from "./constants";
+import { frameworkList, normalizeFrameworkId } from "./constants";
 import type { PackageManager } from "./package-manager";
 import { createRequire } from "node:module";
 
@@ -24,17 +24,25 @@ async function main() {
     )
     .option(
       "-f, --framework <framework>",
-      "Framework template: nextjs | react | preact | solid | svelte | vue | html | astro | angular (vite → react alias)",
+      `Framework template: ${frameworkList()} (vite → react alias, case-insensitive)`,
     )
     .option("--use-npm", "Use npm")
     .option("--use-pnpm", "Use pnpm")
     .option("--use-yarn", "Use yarn")
     .option("--use-bun", "Use bun")
     .option("--skip-install", "Skip installing dependencies")
-    .option("--force", "Overwrite existing admin files when installing into a project")
     .option(
-      "--install",
-      "Force install-into-existing mode (requires package.json in cwd)",
+      "--force",
+      "Overwrite existing admin files when installing (still lists them and backs them up); " +
+        "in create mode, allow a target outside the current directory",
+    )
+    .option(
+      "-y, --yes",
+      "Accept defaults and confirm file changes without prompting (for scripts/CI)",
+    )
+    .option(
+      "--install [directory]",
+      "Install into an existing project (default: current directory, or the given directory)",
     )
     .action(async (projectDirectory: string | undefined, opts) => {
       const packageManager = resolvePackageManager(opts);
@@ -44,54 +52,94 @@ async function main() {
         : undefined;
 
       if (rawFramework && !framework) {
-        console.error(
-          pc.red(
-            `Unsupported framework "${rawFramework}". Available now: nextjs, react, preact, solid, svelte, vue, html, astro, angular.`,
-          ),
+        throw new Error(
+          `Unsupported framework "${rawFramework}". Available: ${frameworkList()} (vite is an alias for react).`,
         );
-        process.exit(1);
       }
 
       const cwd = process.cwd();
-      const hasPkg = Boolean(await readPackageJson(cwd));
-      const forceInstall = Boolean(opts.install);
+      const installOpt = opts.install as boolean | string | undefined;
 
-      // Install-into-existing: package.json in cwd and no new project directory
-      if ((hasPkg && !projectDirectory) || forceInstall) {
-        if (!hasPkg) {
-          console.error(
-            pc.red("No package.json in the current directory."),
+      // --install [dir]: explicit install mode. A positional directory and
+      // an --install directory that disagree is a user error, not a guess.
+      if (installOpt !== undefined && installOpt !== false) {
+        const installDir =
+          typeof installOpt === "string" ? installOpt : projectDirectory;
+        if (
+          typeof installOpt === "string" &&
+          projectDirectory &&
+          path.resolve(projectDirectory) !== path.resolve(installOpt)
+        ) {
+          throw new Error(
+            `Conflicting directories: positional "${projectDirectory}" and --install "${installOpt}". Pass only one.`,
           );
-          process.exit(1);
         }
-
         await installIntoExisting({
+          targetDir: installDir ? path.resolve(cwd, installDir) : cwd,
+          framework: framework ?? undefined,
           packageManager,
           skipInstall: Boolean(opts.skipInstall),
           force: Boolean(opts.force),
+          yes: Boolean(opts.yes),
         });
         return;
       }
 
-      // Creating inside cwd named "." when package.json already exists → install
-      if (
-        projectDirectory &&
-        (projectDirectory === "." || path.resolve(projectDirectory) === cwd) &&
-        hasPkg
-      ) {
-        await installIntoExisting({
+      // No project directory: install into cwd when it is a project,
+      // otherwise create (prompts / --yes defaults).
+      if (!projectDirectory) {
+        if (await pathExists(path.join(cwd, "package.json"))) {
+          // Throws a clear error if package.json is unparseable.
+          await readPackageJson(cwd);
+          await installIntoExisting({
+            targetDir: cwd,
+            framework: framework ?? undefined,
+            packageManager,
+            skipInstall: Boolean(opts.skipInstall),
+            force: Boolean(opts.force),
+            yes: Boolean(opts.yes),
+          });
+          return;
+        }
+        await createApp({
+          framework: framework ?? undefined,
           packageManager,
           skipInstall: Boolean(opts.skipInstall),
           force: Boolean(opts.force),
+          yes: Boolean(opts.yes),
         });
         return;
       }
 
+      // "." (or the cwd itself) with a package.json means install mode.
+      if (path.resolve(cwd, projectDirectory) === cwd) {
+        if (await pathExists(path.join(cwd, "package.json"))) {
+          await readPackageJson(cwd);
+          await installIntoExisting({
+            targetDir: cwd,
+            framework: framework ?? undefined,
+            packageManager,
+            skipInstall: Boolean(opts.skipInstall),
+            force: Boolean(opts.force),
+            yes: Boolean(opts.yes),
+          });
+          return;
+        }
+        throw new Error(
+          "Cannot create a project in the current directory because it is not empty / has no package.json to install into. " +
+            "Pass a new project name, e.g. `create-zenpanel my-admin`.",
+        );
+      }
+
+      // Named create: deliberately do not read cwd's package.json, so a
+      // broken one cannot break scaffolding a fresh project.
       await createApp({
         projectName: projectDirectory,
         framework: framework ?? undefined,
         packageManager,
         skipInstall: Boolean(opts.skipInstall),
+        force: Boolean(opts.force),
+        yes: Boolean(opts.yes),
       });
     });
 
@@ -104,11 +152,17 @@ function resolvePackageManager(opts: {
   useYarn?: boolean;
   useBun?: boolean;
 }): PackageManager | undefined {
-  if (opts.useNpm) return "npm";
-  if (opts.usePnpm) return "pnpm";
-  if (opts.useYarn) return "yarn";
-  if (opts.useBun) return "bun";
-  return undefined;
+  const chosen: PackageManager[] = [];
+  if (opts.useNpm) chosen.push("npm");
+  if (opts.usePnpm) chosen.push("pnpm");
+  if (opts.useYarn) chosen.push("yarn");
+  if (opts.useBun) chosen.push("bun");
+  if (chosen.length > 1) {
+    throw new Error(
+      `Conflicting package manager flags: ${chosen.map((pm) => `--use-${pm}`).join(", ")}. Pass only one.`,
+    );
+  }
+  return chosen[0];
 }
 
 main().catch((error) => {
