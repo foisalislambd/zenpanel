@@ -2,6 +2,7 @@
  * Users management: search, status/provider filters, sortable table, pagination,
  * CSV export, details drawer, invite / edit / ban / delete with confirmation.
  */
+import { getAdmin, requireAuth } from "./auth.js";
 import { previewFetchUsers } from "./lib/admin-api/preview.js";
 import { validateUser } from "./lib/admin-forms.js";
 import {
@@ -20,6 +21,7 @@ import { downloadCsv, nextSort } from "./lib/sort.js";
 import {
   addButton,
   applyFieldErrors,
+  clearErrorsOnInput,
   confirmDialog,
   emptyBlock,
   errorState,
@@ -39,7 +41,7 @@ import {
   thClass,
   toast,
 } from "./ui.js";
-import { escapeHtml, icon, navSectionFor, pageHeader, refreshIcons } from "./utils.js";
+import { captureFocus, escapeHtml, icon, navSectionFor, pageHeader, refreshIcons, restoreFocus } from "./utils.js";
 
 const avatar = (name) =>
   `<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300" aria-hidden="true">${escapeHtml(initials(name))}</span>`;
@@ -61,6 +63,10 @@ function badges(user, { provider = true, status = true } = {}) {
 /** Loads users (skeleton + retry), then renders the management UI. */
 export function renderUsersPage(root) {
   if (!root) return;
+  if (!getAdmin()) {
+    requireAuth();
+    return;
+  }
   async function load() {
     root.innerHTML = tableSkeleton("Loading users…");
     try {
@@ -109,6 +115,7 @@ function mountUsers(root, initialUsers) {
   const clearBtn = root.querySelector('[data-act="clear-search"]');
 
   function paint() {
+    const captured = captureFocus(root);
     const all = store.get();
     const rows = filtered();
     const paged = slicePage(rows, state.page, state.pageSize);
@@ -207,6 +214,7 @@ function mountUsers(root, initialUsers) {
     }
     slots.list.insertAdjacentHTML("beforeend", pagination({ ...paged, total: rows.length, pageSize: state.pageSize }));
     refreshIcons();
+    restoreFocus(root, captured);
   }
 
   function openEditor(user) {
@@ -241,6 +249,7 @@ function mountUsers(root, initialUsers) {
         <button type="submit" form="${id}" class="admin-btn admin-btn-primary">${user ? "Save changes" : "Send invite"}</button>`,
       onClose: () => newFlag.clear(),
     });
+    clearErrorsOnInput(dlg.root);
     dlg.root.querySelector("form").addEventListener("submit", (e) => {
       e.preventDefault();
       const f = e.currentTarget;
@@ -264,11 +273,15 @@ function mountUsers(root, initialUsers) {
           ...input,
         };
         store.set((list) => [created, ...list]);
-        state.page = 1;
-        toast({ title: "User invited", description: `An invitation was sent to ${created.email}.` });
+        Object.assign(state, { query: "", status: "all", provider: "all", page: 1 });
+        searchInput.value = "";
+        toast({
+          title: "User added to preview",
+          description: `No email was sent — connect your API to invite ${created.email} for real.`,
+        });
       } else {
         store.set((list) => list.map((u) => (u.id === user.id ? { ...u, ...input } : u)));
-        toast({ title: "User updated", description: `${input.name}'s profile was saved.` });
+        toast({ title: "User updated", description: `${input.name}'s profile was saved in this preview.` });
       }
       dlg.close();
       paint();
@@ -281,7 +294,7 @@ function mountUsers(root, initialUsers) {
       ["Phone", dash(user.phone)],
       ["Email verified", user.emailVerified ? "Yes" : "No"],
       ["Last IP", dash(user.lastIp)],
-      ["Joined", new Date(user.createdAt).toLocaleString()],
+      ["Joined", Number.isFinite(new Date(user.createdAt).getTime()) ? new Date(user.createdAt).toLocaleString() : "-"],
       ["User ID", user.id],
     ];
     const banned = user.status === "banned";
@@ -319,10 +332,11 @@ function mountUsers(root, initialUsers) {
     confirmDialog({
       title: "Delete user?",
       confirmLabel: "Delete user",
+      html: true,
       message: `<strong class="font-semibold text-gray-900 dark:text-white">${escapeHtml(user.name)}</strong> (${escapeHtml(user.email)}) and their data will be permanently removed. This cannot be undone.`,
       onConfirm: () => {
         store.set((list) => list.filter((u) => u.id !== user.id));
-        toast({ title: "User deleted", description: `${user.name} was removed.` });
+        toast({ title: "User deleted", description: `${user.name} was removed from this preview.` });
         paint();
       },
     });
@@ -334,15 +348,17 @@ function mountUsers(root, initialUsers) {
       title: banned ? "Reactivate user?" : "Ban user?",
       confirmLabel: banned ? "Reactivate" : "Ban user",
       tone: banned ? "default" : "danger",
-      message: escapeHtml(
-        banned ? `${user.name} will be able to sign in again.` : `${user.name} will be signed out and blocked from signing in until reactivated.`,
-      ),
+      message: banned
+        ? `${user.name} will be able to sign in again.`
+        : `${user.name} will be signed out and blocked from signing in until reactivated.`,
       onConfirm: () => {
         const status = banned ? "active" : "banned";
         store.set((list) => list.map((u) => (u.id === user.id ? { ...u, status } : u)));
         toast({
           title: banned ? "User reactivated" : "User banned",
-          description: banned ? `${user.name} can sign in again.` : `${user.name} can no longer sign in.`,
+          description: banned
+            ? `${user.name} can sign in again (preview only).`
+            : `${user.name} can no longer sign in (preview only).`,
         });
         paint();
       },
@@ -378,6 +394,7 @@ function mountUsers(root, initialUsers) {
       case "clear-search":
         state.query = "";
         searchInput.value = "";
+        searchInput.focus();
         state.page = 1;
         return paint();
       case "clear-filters":
@@ -408,4 +425,5 @@ function mountUsers(root, initialUsers) {
   const newFlag = takeQueryFlag("new");
   paint();
   if (newFlag.hit) openEditor(null);
+  window.addEventListener("zenpanel:new", () => openEditor(null));
 }

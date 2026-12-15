@@ -1,17 +1,23 @@
 /** Inbox + thread view with replies (preview data until you connect your API). */
+import { getAdmin, requireAuth } from "./auth.js";
 import { adminConversations } from "./lib/admin-data/messages.js";
 import { filterConversations, initials } from "./lib/admin-resources.js";
 import { formatRelativeTime } from "./lib/format.js";
 import { previewCollection, toast } from "./ui.js";
-import { emptyState, escapeHtml, icon, navSectionFor, pageHeader, refreshIcons } from "./utils.js";
+import { captureFocus, emptyState, escapeHtml, icon, navSectionFor, pageHeader, refreshIcons, restoreFocus } from "./utils.js";
 
 const last = (c) => c.messages[c.messages.length - 1];
 
 export function renderMessagesPage(root) {
   if (!root) return;
+  if (!getAdmin()) {
+    requireAuth();
+    return;
+  }
   const store = previewCollection("messages", adminConversations);
   let activeId = null;
   let query = "";
+  const drafts = new Map();
 
   root.innerHTML = `
     <div class="admin-content flex h-full min-h-0 flex-col px-3 py-4 sm:px-4 sm:py-5">
@@ -24,9 +30,9 @@ export function renderMessagesPage(root) {
               <p class="text-xs text-gray-500 dark:text-gray-400" data-slot="count"></p>
             </div>
             <div class="relative">
-              ${icon("search", "pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400")}
+              ${icon("search", "pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500")}
               <input type="search" data-search placeholder="Search messages…" aria-label="Search messages"
-                class="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-transparent dark:text-white" />
+                class="h-10 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-base text-gray-900 placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none sm:text-sm dark:border-gray-700 dark:bg-transparent dark:text-white" />
             </div>
           </div>
           <ul data-slot="list" class="admin-scrollbar min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto dark:divide-gray-800"></ul>
@@ -41,6 +47,7 @@ export function renderMessagesPage(root) {
   const count = root.querySelector('[data-slot="count"]');
 
   function paintList() {
+    const captured = captureFocus(list);
     const all = store.get();
     const items = filterConversations(all, query);
     count.textContent = `${all.length} conversation${all.length === 1 ? "" : "s"}`;
@@ -74,6 +81,7 @@ export function renderMessagesPage(root) {
           title: all.length === 0 ? "No messages yet" : "No matches",
           description: all.length === 0 ? "When customers reach out, their conversations will appear here." : "Try a different search term.",
         })}</li>`;
+    restoreFocus(list, captured);
   }
 
   function paintThread() {
@@ -94,7 +102,7 @@ export function renderMessagesPage(root) {
     const first = conv.name.split(" ")[0];
     thread.innerHTML = `
       <header class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-        <button type="button" data-back class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10" aria-label="Back to inbox">${icon("arrow-left", "h-5 w-5")}</button>
+        <button type="button" data-back class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10" aria-label="Back to inbox">${icon("arrow-left", "h-5 w-5")}</button>
         <div class="min-w-0">
           <h2 class="truncate text-sm font-semibold text-gray-900 dark:text-white">${escapeHtml(conv.subject)}</h2>
           <p class="truncate text-xs text-gray-500 dark:text-gray-400">${escapeHtml(conv.name)} · ${escapeHtml(conv.email)}</p>
@@ -117,9 +125,9 @@ export function renderMessagesPage(root) {
         <div class="flex items-end gap-2 rounded-xl border border-gray-200 bg-gray-50 p-1.5 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-900">
           <label for="message-reply" class="sr-only">Reply to ${escapeHtml(conv.name)}</label>
           <textarea id="message-reply" rows="1" placeholder="Reply to ${escapeHtml(first)}…"
-            class="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"></textarea>
+            class="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none sm:text-sm dark:text-white"></textarea>
           <button type="submit" disabled aria-label="Send reply"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40">${icon("send-horizontal", "h-4 w-4")}</button>
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40">${icon("send-horizontal", "h-4 w-4")}</button>
         </div>
         <p class="mt-1.5 px-1 text-[11px] text-gray-500 dark:text-gray-400">Enter to send · Shift + Enter for a new line</p>
       </form>`;
@@ -128,9 +136,20 @@ export function renderMessagesPage(root) {
     const form = thread.querySelector("[data-reply]");
     const textarea = form.querySelector("textarea");
     const send = form.querySelector('[type="submit"]');
-    textarea.addEventListener("input", () => (send.disabled = !textarea.value.trim()));
+    const grow = () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`;
+    };
+    textarea.value = drafts.get(conv.id) ?? "";
+    send.disabled = !textarea.value.trim();
+    grow();
+    textarea.addEventListener("input", () => {
+      drafts.set(conv.id, textarea.value);
+      send.disabled = !textarea.value.trim();
+      grow();
+    });
     textarea.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         form.requestSubmit();
       }
@@ -146,7 +165,11 @@ export function renderMessagesPage(root) {
             : c,
         ),
       );
-      toast({ title: "Reply sent", description: `Your message to ${conv.name} was delivered.` });
+      drafts.delete(conv.id);
+      toast({
+        title: "Reply added",
+        description: `Preview only — nothing was delivered to ${conv.name}. Connect your API to send for real.`,
+      });
       paint();
       thread.querySelector("#message-reply")?.focus();
     });
@@ -164,11 +187,22 @@ export function renderMessagesPage(root) {
     activeId = btn.dataset.open;
     store.set((items) => items.map((c) => (c.id === activeId ? { ...c, unread: 0 } : c)));
     paint();
+    // Mobile shows only the thread: move focus to Back. Desktop keeps the
+    // inbox visible: keep focus on the opened conversation.
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      thread.querySelector("[data-back]")?.focus({ preventScroll: true });
+    } else {
+      list.querySelector(`[data-open="${CSS.escape(activeId)}"]`)?.focus({ preventScroll: true });
+    }
   });
   thread.addEventListener("click", (e) => {
     if (e.target.closest("[data-back]")) {
+      const backTo = activeId;
       activeId = null;
       paint();
+      if (backTo) {
+        list.querySelector(`[data-open="${CSS.escape(backTo)}"]`)?.focus({ preventScroll: true });
+      }
     }
   });
   root.querySelector("[data-search]").addEventListener("input", (e) => {

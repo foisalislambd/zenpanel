@@ -52,13 +52,14 @@ body {
 
 .admin-content {
   width: 100%;
-  max-width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
 }
 
 .admin-topbar {
   height: 3.25rem;
   flex-shrink: 0;
-  border-bottom: 2px solid #e4e7ec;
+  border-bottom: 1px solid #e4e7ec;
 }
 
 .dark .admin-topbar {
@@ -67,9 +68,9 @@ body {
 
 .admin-card {
   border-radius: 0.75rem;
-  border: 2px solid #e4e7ec;
+  border: 1px solid #e4e7ec;
   background-color: #ffffff;
-  box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
+  box-shadow: none;
 }
 
 .dark .admin-card {
@@ -151,7 +152,7 @@ body {
 
 @layer utilities {
   :where(.dark .admin-shell, .dark .admin-portal) .text-gray-600 {
-    color: #738196;
+    color: #7d8aa0;
   }
 
   :where(.dark .admin-shell, .dark .admin-portal) .text-gray-500 {
@@ -167,7 +168,7 @@ body {
   }
 
   :where(.dark .admin-shell, .dark .admin-portal) .dark\:text-gray-600 {
-    color: #738196;
+    color: #7d8aa0;
   }
 
   :where(.dark .admin-shell, .dark .admin-portal) .dark\:text-gray-500 {
@@ -230,12 +231,6 @@ body {
     color 0.15s ease;
 }
 
-@media (min-width: 640px) {
-  .admin-btn {
-    height: 2.25rem;
-  }
-}
-
 .admin-btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -244,7 +239,7 @@ body {
 .admin-btn-primary {
   background-color: #465fff;
   color: #ffffff;
-  box-shadow: 0 1px 2px 0 rgba(70, 95, 255, 0.2);
+  box-shadow: none;
 }
 
 .admin-btn-primary:hover:not(:disabled) {
@@ -252,7 +247,7 @@ body {
 }
 
 .admin-btn-secondary {
-  border: 2px solid #e4e7ec;
+  border: 1px solid #e4e7ec;
   background-color: #ffffff;
   color: #344054;
 }
@@ -304,6 +299,7 @@ body {
 :where(.admin-shell, .admin-portal, .admin-docs) :is(a, button, [role="button"], [role="tab"], summary, select, [tabindex]):focus-visible {
   outline: 2px solid #465fff;
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(70, 95, 255, 0.25);
 }
 
 :where(.admin-shell, .admin-portal, .admin-docs) :is(input, textarea, select):focus-visible {
@@ -391,6 +387,8 @@ body {
 /* Switch (settings toggles) */
 .admin-switch {
   position: relative;
+  /* 40px+ touch target via expanded hit area, visual size unchanged */
+  margin-block: 0.5rem;
   display: inline-flex;
   height: 1.5rem;
   width: 2.75rem;
@@ -402,6 +400,12 @@ body {
 
 .admin-switch[aria-checked="true"] {
   background-color: #465fff;
+}
+
+.admin-switch::before {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
 }
 
 .admin-switch::after {
@@ -433,6 +437,9 @@ body {
   .admin-shell *,
   .admin-shell *::before,
   .admin-shell *::after,
+  .admin-portal *,
+  .admin-portal *::before,
+  .admin-portal *::after,
   .admin-docs * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -462,4 +469,15 @@ body {
 .dark .admin-shell .text-success-600,
 .dark .admin-portal .text-success-600 {
   color: #32d583;
+}
+
+/* Revenue chart points are keyboard/touch targets */
+circle[data-chart-point] {
+  cursor: pointer;
+  outline: none;
+}
+
+circle[data-chart-point]:focus-visible {
+  stroke: #3641f5;
+  stroke-width: 3;
 }

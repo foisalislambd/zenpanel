@@ -8,6 +8,7 @@ import {
   type AdminChatQuickAction,
 } from "@/context/admin-chat-panel-context";
 import { adminConfig } from "@/config/admin.config";
+import { isAnyAdminDialogOpen } from "@/lib/admin-dialog-stack";
 import { previewSendAdminChatMessage } from "@/lib/admin-api";
 import { cn } from "@/lib/cn";
 import {
@@ -32,10 +33,10 @@ function MessageBubble({ message }: { message: AdminChatMessage }) {
     >
       <div
         className={cn(
-          "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm",
+          "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm break-words",
           isUser
-            ? "bg-brand-500 text-white shadow-brand-500/20"
-            : "border border-gray-200/80 bg-white text-gray-800 shadow-gray-200/40 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:shadow-none",
+            ? "bg-brand-500 text-white"
+            : "border border-gray-200 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100",
         )}
       >
         {!isUser && (
@@ -94,10 +95,47 @@ export function AdminChatPanel({ overlay = false }: Props) {
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const isOverlay = overlay || !isDesktop;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" });
   }, [messages, isGenerating]);
+
+  // Overlay mode is a real modal: initial focus, Tab trap, focus restored.
+  useEffect(() => {
+    if (!isOpen || !isOverlay) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    textareaRef.current?.focus();
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const nodes = [
+        ...panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((n) => n.offsetParent !== null);
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = document.activeElement;
+      if (!active || !panelRef.current.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus?.();
+    };
+  }, [isOpen, isOverlay]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -110,7 +148,8 @@ export function AdminChatPanel({ overlay = false }: Props) {
     if (!isOpen) return;
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      // A dialog above the chat handles Escape first (topmost only).
+      if (e.key === "Escape" && !isAnyAdminDialogOpen()) {
         closePanel();
       }
     }
@@ -182,6 +221,7 @@ export function AdminChatPanel({ overlay = false }: Props) {
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void handleSend();
@@ -228,25 +268,25 @@ export function AdminChatPanel({ overlay = false }: Props) {
 
   return (
     <>
-      {!isDesktop && (
+      {isOverlay && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40"
           onClick={closePanel}
           aria-label="Close chat"
+          tabIndex={-1}
         />
       )}
 
       <aside
+        ref={panelRef}
         className={cn(
           "admin-chat-panel admin-content-editor-panel flex flex-col",
-          overlay || !isDesktop
-            ? "fixed top-0 right-0 z-50 h-dvh shadow-2xl"
-            : "h-full shrink-0",
+          isOverlay ? "fixed top-0 right-0 z-50 h-dvh shadow-2xl" : "h-full shrink-0",
         )}
-        style={{ width: isDesktop && !overlay ? CHAT_PANEL_WIDTH : "min(100vw, 400px)" }}
-        role={overlay || !isDesktop ? "dialog" : undefined}
-        aria-modal={overlay || !isDesktop ? true : undefined}
+        style={{ width: isOverlay ? "min(100vw, 400px)" : CHAT_PANEL_WIDTH }}
+        role={isOverlay ? "dialog" : "complementary"}
+        aria-modal={isOverlay ? true : undefined}
         aria-label="AI assistant panel"
       >
         <div className="admin-content-editor-panel-header shrink-0">
@@ -361,7 +401,7 @@ export function AdminChatPanel({ overlay = false }: Props) {
               rows={1}
               disabled={isGenerating}
               placeholder="Ask anything or describe what you need…"
-              className="w-full resize-none bg-transparent px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 dark:text-white"
+              className="w-full resize-none bg-transparent px-3.5 py-3 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none disabled:opacity-60 sm:text-sm dark:text-white"
               aria-label="Chat message"
             />
             <div className="flex items-center justify-end px-2 pb-2">
@@ -370,10 +410,10 @@ export function AdminChatPanel({ overlay = false }: Props) {
                 disabled={!prompt.trim() || isGenerating}
                 onClick={() => void handleSend()}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors",
                   prompt.trim() && !isGenerating
                     ? "bg-brand-500 text-white hover:bg-brand-600"
-                    : "bg-gray-200 text-gray-400 dark:bg-gray-800",
+                    : "bg-gray-200 text-gray-500 dark:bg-gray-800",
                 )}
               >
                 {isGenerating ? (

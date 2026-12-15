@@ -27,11 +27,30 @@ const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
 let current: PublicAdmin | null | undefined;
 const listeners = new Set<() => void>();
 
+function isPublicAdmin(value: unknown): value is PublicAdmin {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" &&
+    typeof v.username === "string" &&
+    typeof v.email === "string" &&
+    typeof v.role === "string" &&
+    (typeof v.lastLoginAt === "string" || v.lastLoginAt === null) &&
+    typeof v.createdAt === "string"
+  );
+}
+
 function readAdmin(): PublicAdmin | null {
   if (current === undefined) {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      current = raw ? (JSON.parse(raw) as PublicAdmin) : null;
+      const parsed: unknown = raw ? JSON.parse(raw) : null;
+      if (parsed !== null && !isPublicAdmin(parsed)) {
+        sessionStorage.removeItem(STORAGE_KEY);
+        current = null;
+      } else {
+        current = parsed;
+      }
     } catch {
       current = null;
     }

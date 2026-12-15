@@ -2,16 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Pre-paint theme (stored preference, else system) to avoid a dark-mode flash.
+      try {
+        var t = localStorage.getItem("zenpanel-theme");
+        var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#465fff" />
     <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ZenPanel - Admin Demo</title>
-    <meta name="description" content="Admin UI shell - HTML preview. No backend." />
+    <title>ZenPanel · Admin Demo</title>
+    <meta name="description" content="ZenPanel — a business-ready admin panel shell in plain HTML. Dashboard, resource tables, users, messages and settings; connect your own API." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ZenPanel · Admin Demo" />
+    <meta property="og:description" content="Business-ready admin panel shell in plain HTML — dashboard, tables, users, messages, settings." />
+    <meta name="twitter:card" content="summary" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/css/styles.css" />

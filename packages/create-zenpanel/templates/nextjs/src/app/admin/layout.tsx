@@ -14,6 +14,7 @@ const outfit = Outfit({
 export const metadata: Metadata = {
   title: { default: "Admin · ZenPanel", template: "%s · ZenPanel" },
   description: "Site administration",
+  robots: { index: false, follow: false },
 };
 
 // Client auth decides whether dashboard pages render, so this shell cannot

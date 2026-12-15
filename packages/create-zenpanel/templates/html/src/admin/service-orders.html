@@ -2,19 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Pre-paint theme (stored preference, else system) to avoid a dark-mode flash.
+      try {
+        var t = localStorage.getItem("zenpanel-theme");
+        var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#465fff" />
     <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="ZenPanel admin panel — sign in to manage your platform." />
+    <meta name="robots" content="noindex, nofollow" />
     <title>Service orders · ZenPanel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/css/styles.css" />
-    <script src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js" integrity="sha384-YCxwI7HW+hlnktW3yOnKN44k9F/E859McBSCz+NoK45Sww88vGY9Kqfdo794td6J" crossorigin="anonymous"></script>
   </head>
   <body class="admin-shell">
     <noscript>ZenPanel needs JavaScript enabled to run.</noscript>
@@ -25,7 +36,7 @@
       import { renderResourcePage } from "/js/resource.js";
       import { adminServiceOrders } from "/js/data.js";
 
-      mountAdminLayout({ title: "Service orders" });
+      if (mountAdminLayout({ title: "Service orders" }))
       renderResourcePage(document.getElementById("page-content"), {
         title: "Service orders",
         resourceLabel: "order",
