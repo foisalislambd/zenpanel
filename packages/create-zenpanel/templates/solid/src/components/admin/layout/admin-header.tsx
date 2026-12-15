@@ -28,24 +28,25 @@ export function AdminHeader() {
 
   return (
     <header class="admin-topbar sticky top-0 z-30 w-full bg-white dark:bg-gray-900">
-      <div class="flex h-full items-center gap-3 px-3 sm:gap-4 sm:px-4">
+      <div class="flex h-full min-w-0 items-center gap-1.5 px-2 min-[390px]:gap-2 sm:gap-4 sm:px-4">
         <button
           type="button"
           onClick={toggleMobileSidebar}
-          class={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5 ${isDesktop() ? "lg:hidden" : ""}`}
+          class={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5 ${isDesktop() ? "lg:hidden" : ""}`}
           aria-label={!isDesktop() && isMobileOpen() ? "Close menu" : "Open menu"}
           aria-expanded={!isDesktop() ? isMobileOpen() : undefined}
+          aria-controls="admin-sidebar"
         >
           <Show when={!isDesktop() && isMobileOpen()} fallback={<Menu class="h-5 w-5" aria-hidden />}>
             <X class="h-5 w-5" aria-hidden />
           </Show>
         </button>
 
-        <A href="/admin" class="flex items-center gap-2 lg:hidden">
-          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">
+        <A href="/admin" class="flex min-w-0 items-center gap-2 lg:hidden" aria-label={`${adminConfig.brand.name} dashboard`}>
+          <span class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white min-[390px]:flex">
             {adminConfig.brand.letter}
           </span>
-          <span class="text-base font-semibold text-gray-900 dark:text-white">
+          <span class="hidden truncate text-base font-semibold text-gray-900 sm:block dark:text-white">
             {adminConfig.brand.name}
           </span>
         </A>
@@ -53,7 +54,7 @@ export function AdminHeader() {
         <div class="hidden flex-1 lg:block lg:max-w-lg">
           <button
             type="button"
-            class="flex h-9 w-full items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 pr-2 pl-3 text-sm text-gray-500 transition hover:border-gray-300 hover:bg-white dark:border-gray-800 dark:bg-white/5 dark:text-gray-400 dark:hover:border-gray-700"
+            class="flex h-10 w-full items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 pr-2 pl-3 text-sm text-gray-500 transition hover:border-gray-300 hover:bg-white dark:border-gray-800 dark:bg-white/5 dark:text-gray-400 dark:hover:border-gray-700"
             aria-label="Search pages and actions"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={() => setPaletteOpen(true)}
@@ -66,10 +67,10 @@ export function AdminHeader() {
           </button>
         </div>
 
-        <div class="ml-auto flex items-center gap-2 sm:gap-3">
+        <div class="ml-auto flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 sm:gap-3">
           <button
             type="button"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 lg:hidden dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 lg:hidden dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
             aria-label="Search pages and actions"
             onClick={() => setPaletteOpen(true)}
           >
@@ -79,7 +80,7 @@ export function AdminHeader() {
             type="button"
             onClick={toggleChatPanel}
             class={cn(
-              "flex h-9 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30",
+              "flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30",
               isChatOpen()
                 ? "border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300"
                 : "border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5",

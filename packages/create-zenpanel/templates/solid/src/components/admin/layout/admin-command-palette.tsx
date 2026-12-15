@@ -30,6 +30,7 @@ export function AdminCommandPalette(props: { onClose: () => void }) {
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229) return; // IME composition
     const count = Math.max(1, results().length);
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -57,7 +58,7 @@ export function AdminCommandPalette(props: { onClose: () => void }) {
     <Portal>
       <div class="admin-portal fixed inset-0 z-[60] flex items-start justify-center p-3 pt-[10vh] sm:p-4">
         <div
-          class="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]"
+          class="admin-overlay absolute inset-0 bg-gray-950/50"
           aria-hidden="true"
           onClick={() => props.onClose()}
         />
@@ -75,7 +76,7 @@ export function AdminCommandPalette(props: { onClose: () => void }) {
               value={query()}
               data-autofocus
               placeholder="Search pages and actions…"
-              class="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+              class="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-500 focus:outline-none dark:text-white"
               role="combobox"
               aria-expanded="true"
               aria-controls={listId}

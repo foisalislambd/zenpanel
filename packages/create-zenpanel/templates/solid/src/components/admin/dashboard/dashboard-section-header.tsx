@@ -12,13 +12,13 @@ export function DashboardSectionHeader(props: Props) {
   const linkLabel = () => props.linkLabel ?? "View all";
 
   return (
-    <div class="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5 dark:border-gray-800">
-      <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{props.title}</h2>
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-gray-200 px-4 py-2 sm:px-5 dark:border-gray-800">
+      <h2 class="text-[13px] font-semibold text-gray-900 dark:text-white">{props.title}</h2>
       {props.trailing}
       <Show when={props.href && !props.trailing}>
         <A
           href={props.href!}
-          class="text-xs font-medium text-gray-500 transition hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+          class="inline-flex min-h-10 items-center text-xs font-medium text-gray-500 transition hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
         >
           {linkLabel()}
         </A>

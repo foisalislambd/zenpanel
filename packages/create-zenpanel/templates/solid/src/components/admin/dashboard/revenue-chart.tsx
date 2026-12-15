@@ -15,21 +15,19 @@ const RANGES = [
   { days: 30, label: "30D" },
   { days: 90, label: "90D" },
 ] as const;
-const SERIES_END = new Date(2026, 8, 22);
-
+/** Series always ends today; labels are real dates, not fixed weekdays. */
 function seriesFor(source: ChartDataPoint[], days: number): ChartDataPoint[] {
   if (source.length === 0) return [];
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
   const points: ChartDataPoint[] = [];
   for (let ago = days - 1; ago >= 0; ago--) {
-    const date = new Date(SERIES_END);
-    date.setDate(SERIES_END.getDate() - ago);
+    const date = new Date(end);
+    date.setDate(end.getDate() - ago);
     const known = ago < source.length ? source[source.length - 1 - ago] : undefined;
     const seed = (date.getDate() * 17 + date.getMonth() * 13) % 97;
     points.push({
-      label:
-        days <= 7 && known
-          ? known.label
-          : date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      label: date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       revenue: known?.revenue ?? 3200 + ((seed * 61) % 5400),
       orders: known?.orders ?? 2 + (seed % 8),
     });
@@ -101,8 +99,21 @@ export function RevenueChart(props: Props) {
     return index == null ? null : model().points[index];
   };
 
+  function onChartKeyDown(e: KeyboardEvent) {
+    const count = series().length;
+    if (count === 0) return;
+    const current = active() ?? count - 1;
+    if (e.key === "ArrowRight") setActive(Math.min(count - 1, current + 1));
+    else if (e.key === "ArrowLeft") setActive(Math.max(0, current - 1));
+    else if (e.key === "Home") setActive(0);
+    else if (e.key === "End") setActive(count - 1);
+    else if (e.key === "Escape") setActive(null);
+    else return;
+    e.preventDefault();
+  }
+
   return (
-    <div class="admin-card w-full overflow-hidden">
+    <div class="admin-card w-full min-w-0 overflow-hidden">
       <DashboardSectionHeader
         title="Revenue"
         trailing={
@@ -116,9 +127,9 @@ export function RevenueChart(props: Props) {
                     setDays(range.days);
                     setActive(null);
                   }}
-                  class={`rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                  class={`min-h-8 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
                     days() === range.days
-                      ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white"
+                      ? "bg-white text-gray-900 dark:bg-gray-800 dark:text-white"
                       : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
                   }`}
                 >
@@ -130,7 +141,11 @@ export function RevenueChart(props: Props) {
         }
       />
 
-      <div class="px-3 pt-3 pb-4 sm:px-5">
+      <p class="px-5 pt-3 text-sm text-gray-500 dark:text-gray-400">
+        <span class="font-semibold text-gray-900 dark:text-white">{formatCurrency(totalRevenue())}</span>{" "}
+        revenue · {totalOrders()} orders in the last {days()} days
+      </p>
+      <div class="px-3 pt-2 pb-4 sm:px-5">
         <Show
           when={series().length > 0}
           fallback={
@@ -139,18 +154,17 @@ export function RevenueChart(props: Props) {
             </div>
           }
         >
+          <div class="admin-scrollbar overflow-x-auto">
           <div
-            class="relative w-full"
+            class="relative w-full min-w-[520px] rounded-lg focus:outline-none sm:min-w-0"
             style={{ "aspect-ratio": `${WIDTH} / ${HEIGHT}` }}
+            tabindex="0"
+            role="img"
+            aria-label={`${chartSummary()}. Use left and right arrow keys to inspect each day.`}
+            onKeyDown={onChartKeyDown}
             onMouseLeave={() => setActive(null)}
           >
             <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} class="h-full w-full" role="img" aria-label={chartSummary()}>
-              <defs>
-                <linearGradient id="revenue-area" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#465fff" stop-opacity="0.35" />
-                  <stop offset="100%" stop-color="#465fff" stop-opacity="0.02" />
-                </linearGradient>
-              </defs>
               <For each={model().ticks}>
                 {(tick) => {
                   const y = PAD.t + (1 - tick / model().ceiling) * model().innerH;
@@ -177,7 +191,7 @@ export function RevenueChart(props: Props) {
                   );
                 }}
               </For>
-              <path d={model().area} fill="url(#revenue-area)" />
+              <path d={model().area} fill="#465fff" fill-opacity="0.12" />
               <path
                 d={model().line}
                 fill="none"
@@ -254,6 +268,7 @@ export function RevenueChart(props: Props) {
                       height={model().innerH}
                       fill="transparent"
                       onMouseEnter={() => setActive(index())}
+                      onPointerDown={() => setActive(index())}
                     />
                   </g>
                 )}
@@ -262,9 +277,11 @@ export function RevenueChart(props: Props) {
             <Show when={activePoint()}>
               {(point) => (
                 <div
-                  class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                  class={`pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg dark:border-gray-700 dark:bg-gray-900 ${
+                    point().y < 64 ? "translate-y-[10px]" : "-translate-y-[calc(100%+10px)]"
+                  }`}
                   style={{
-                    left: `${(point().x / WIDTH) * 100}%`,
+                    left: `clamp(72px, ${(point().x / WIDTH) * 100}%, calc(100% - 72px))`,
                     top: `${(point().y / HEIGHT) * 100}%`,
                   }}
                 >
@@ -276,6 +293,12 @@ export function RevenueChart(props: Props) {
               )}
             </Show>
           </div>
+          </div>
+          <p class="sr-only" aria-live="polite">
+            {activePoint()
+              ? `${activePoint()!.label}: ${formatCurrency(activePoint()!.revenue)}, ${activePoint()!.orders} orders`
+              : chartSummary()}
+          </p>
         </Show>
       </div>
     </div>

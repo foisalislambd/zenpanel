@@ -30,3 +30,39 @@ export function isAdminNavActive(pathname: string, href: string) {
 export function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
+
+/**
+ * Validate a post-login return path: internal admin paths only, never the
+ * login page itself or a protocol-relative / external URL.
+ */
+export function safeAdminNextPath(raw: string | null | undefined): string {
+  if (!raw) return "/admin";
+  let path: string;
+  try {
+    path = decodeURIComponent(raw);
+  } catch {
+    return "/admin";
+  }
+  if (!path.startsWith("/admin") || path.startsWith("//") || path.includes("\\")) {
+    return "/admin";
+  }
+  const pathname = path.split(/[?#]/)[0];
+  if (pathname !== "/admin" && !pathname.startsWith("/admin/")) return "/admin";
+  if (pathname === "/admin/login") return "/admin";
+  return path;
+}
+
+/** Current location as a `?next=` value for the login redirect, if deep-linked. */
+export function adminLoginHref(): string {
+  if (typeof window === "undefined") return "/admin/login";
+  const next = `${window.location.pathname}${window.location.search}`;
+  return next === "/admin"
+    ? "/admin/login"
+    : `/admin/login?next=${encodeURIComponent(next)}`;
+}
+
+/** Validated `?next=` target from the current URL (login / guest guard). */
+export function adminNextFromUrl(): string {
+  if (typeof window === "undefined") return "/admin";
+  return safeAdminNextPath(new URLSearchParams(window.location.search).get("next"));
+}

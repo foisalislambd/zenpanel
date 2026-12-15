@@ -1,15 +1,17 @@
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
 import { AdminLoading } from "@/components/admin/ui/admin-loading";
-import { useNavigate } from "@solidjs/router";
+import { useLocation, useNavigate } from "@solidjs/router";
 import { createEffect, Show, type JSX } from "solid-js";
 
 export function AdminGuard(props: { children: JSX.Element }) {
   const { admin, loading } = useAdminAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   createEffect(() => {
     if (!loading && !admin()) {
-      navigate("/admin/login", { replace: true });
+      const next = `${location.pathname}${location.search}`;
+      navigate(`/admin/login?next=${encodeURIComponent(next)}`, { replace: true });
     }
   });
 
