@@ -11,6 +11,6 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   import { mountAdminLayout } from "../../scripts/layout.js";
   import { renderUsersPage } from "../../scripts/resource.js";
 
-  mountAdminLayout({ title: "Users" });
+  if (mountAdminLayout({ title: "Users" }))
   renderUsersPage(document.getElementById("page-content"));
 </script>

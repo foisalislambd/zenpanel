@@ -4,8 +4,7 @@ ZenPanel is an **admin UI shell** (sidebar, dashboard, resources, login, dark mo
 
 ## Requirements
 
-- **Node.js 20+** for most templates
-- **Node.js 22.12+** for the Astro template
+- **Node.js ^20.19.0 || >=22.12.0**
 
 ## Create a new project
 
@@ -54,6 +53,8 @@ Force install mode:
 
 ```bash
 npx create-zenpanel@latest --install
+# or into another directory, with an explicit framework:
+npx create-zenpanel@latest --install ./your-existing-app --framework react
 ```
 
 See [CLI reference](./cli.md) and [Customization](./customization.md) next.

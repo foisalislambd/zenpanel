@@ -20,12 +20,30 @@ type AdminAuthContextValue = {
 
 const AdminAuthContext = createContext<AdminAuthContextValue>();
 
+function isPublicAdmin(value: unknown): value is PublicAdmin {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" && v.id.length > 0 &&
+    typeof v.username === "string" && v.username.length > 0 &&
+    typeof v.email === "string" && v.email.length > 0 &&
+    typeof v.role === "string" && v.role.length > 0 &&
+    (typeof v.lastLoginAt === "string" || v.lastLoginAt === null) &&
+    typeof v.createdAt === "string" && v.createdAt.length > 0
+  );
+}
+
 function readStoredAdmin(): PublicAdmin | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as PublicAdmin;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPublicAdmin(parsed)) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }

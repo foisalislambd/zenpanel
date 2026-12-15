@@ -24,7 +24,12 @@ export function PreferencesSettings() {
     setPrefs(next);
     writeNotificationPrefs(next);
     const item = NOTIFICATIONS.find((n) => n.id === id)!;
-    toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, duration: 2500 });
+    toast({
+      variant: "info",
+      title: `${item.label} ${next[id] ? "on" : "off"} (preview)`,
+      description: "Saved on this device only — no emails are sent until you connect your API.",
+      duration: 4000,
+    });
   }
 
   return (
@@ -53,7 +58,7 @@ export function PreferencesSettings() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Notifications" description="Pick which emails you want to receive.">
+      <SettingsCard title="Notifications" description="Preview only: preferences are saved on this device; no emails are sent until you connect your API.">
         <ul class="divide-y divide-gray-100 dark:divide-gray-800">
           <For each={NOTIFICATIONS}>
             {(n) => (

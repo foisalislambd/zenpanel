@@ -11,7 +11,7 @@
 
   let {
     children,
-    defaultTheme = "light",
+    defaultTheme = "system",
     enableSystem = true,
     disableTransitionOnChange = false,
   }: Props = $props();

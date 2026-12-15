@@ -1,5 +1,6 @@
 import { DashboardSectionHeader } from "@/components/admin/dashboard/dashboard-section-header";
 import type { PortalUserRow } from "@/lib/admin-api";
+import { formatDate } from "@/lib/format";
 import { For, Show } from "solid-js";
 
 const providerStyles: Record<string, string> = {
@@ -59,8 +60,8 @@ export function RecentUsersTable(props: {
                   </div>
                   <ProviderBadge provider={user.authProvider} />
                 </div>
-                <p class="mt-1.5 text-xs text-gray-400">
-                  {new Date(user.createdAt).toLocaleDateString()}
+                <p class="mt-1.5 text-xs text-gray-500">
+                  {formatDate(user.createdAt)}
                 </p>
               </li>
             )}
@@ -91,7 +92,7 @@ export function RecentUsersTable(props: {
                       <ProviderBadge provider={user.authProvider} />
                     </td>
                     <td class="px-5 py-3 whitespace-nowrap text-gray-500">
-                      {new Date(user.createdAt).toLocaleDateString()}
+                      {formatDate(user.createdAt)}
                     </td>
                   </tr>
                 )}

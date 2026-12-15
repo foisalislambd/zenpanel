@@ -8,6 +8,7 @@ import {
   type AdminChatQuickAction,
 } from "@/composables/use-admin-chat-panel";
 import { adminConfig } from "@/config/admin.config";
+import { activateDialog, pushEscapeLayer } from "@/lib/dialog";
 import { previewSendAdminChatMessage } from "@/lib/admin-api";
 import { cn } from "@/lib/cn";
 import {
@@ -31,7 +32,8 @@ watch(
   () => [chat.messages, chat.isGenerating],
   async () => {
     await nextTick();
-    endRef.value?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.value?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" });
   },
   { deep: true },
 );
@@ -44,27 +46,35 @@ watch(prompt, async () => {
   el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
 });
 
-function onKeyDownEscape(e: KeyboardEvent) {
-  if (e.key === "Escape") {
-    chat.closePanel();
-  }
-}
+const asideRef = ref<HTMLElement | null>(null);
+const isOverlay = computed(() => props.overlay || !chat.isDesktop);
+let releaseLayer: (() => void) | null = null;
+let layerToken = 0;
 
+// Overlay mode is modal: focus trap + Escape (topmost layer only) + focus
+// restore. Push mode is non-modal but still joins the Escape stack.
 watch(
-  () => chat.isOpen,
-  (open) => {
-    if (open) {
-      document.addEventListener("keydown", onKeyDownEscape);
+  isOverlay,
+  async (overlay) => {
+    const token = ++layerToken;
+    releaseLayer?.();
+    releaseLayer = null;
+    if (!chat.isOpen) return;
+    if (overlay) {
+      await nextTick();
+      if (token === layerToken && chat.isOpen && asideRef.value) {
+        releaseLayer = activateDialog(asideRef.value, () => chat.closePanel(), textareaRef.value);
+      }
     } else {
-      document.removeEventListener("keydown", onKeyDownEscape);
+      releaseLayer = pushEscapeLayer(() => chat.closePanel());
     }
   },
-  // Panel only mounts while open - run immediately so Escape binds on mount.
   { immediate: true },
 );
 
 onUnmounted(() => {
-  document.removeEventListener("keydown", onKeyDownEscape);
+  layerToken++;
+  releaseLayer?.();
 });
 
 function buildPagePayload() {
@@ -125,6 +135,7 @@ async function handleQuickAction(actionPrompt: string) {
 }
 
 function handleKeyDown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     void handleSend();
@@ -177,26 +188,28 @@ function isUser(message: AdminChatMessage) {
 
 <template>
   <template v-if="chat.isOpen">
-    <button
-      v-if="!chat.isDesktop"
-      type="button"
-      class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
-      aria-label="Close chat"
+    <div
+      v-if="isOverlay"
+      class="fixed inset-0 z-40 bg-black/40"
+      aria-hidden="true"
+      tabindex="-1"
       @click="chat.closePanel()"
     />
 
     <aside
+      ref="asideRef"
+      tabindex="-1"
       :class="
         cn(
           'admin-chat-panel admin-content-editor-panel flex flex-col',
-          props.overlay || !chat.isDesktop ? 'fixed top-0 right-0 z-50 h-dvh shadow-2xl' : 'h-full shrink-0',
+          isOverlay ? 'fixed top-0 right-0 z-50 h-dvh shadow-2xl' : 'h-full shrink-0',
         )
       "
       :style="{
-        width: chat.isDesktop && !props.overlay ? `${CHAT_PANEL_WIDTH}px` : 'min(100vw, 400px)',
+        width: isOverlay ? 'min(100vw, 400px)' : `${CHAT_PANEL_WIDTH}px`,
       }"
-      :role="props.overlay || !chat.isDesktop ? 'dialog' : undefined"
-      :aria-modal="props.overlay || !chat.isDesktop ? true : undefined"
+      :role="isOverlay ? 'dialog' : 'complementary'"
+      :aria-modal="isOverlay ? true : undefined"
       aria-label="AI assistant panel"
     >
       <div class="admin-content-editor-panel-header shrink-0">
@@ -247,10 +260,10 @@ function isUser(message: AdminChatMessage) {
             <div
               :class="
                 cn(
-                  'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
+                  'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm',
                   isUser(msg)
-                    ? 'bg-brand-500 text-white shadow-brand-500/20'
-                    : 'border border-gray-200/80 bg-white text-gray-800 shadow-gray-200/40 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:shadow-none',
+                    ? 'bg-brand-500 text-white'
+                    : 'border border-gray-200/80 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100',
                 )
               "
             >
@@ -344,7 +357,7 @@ function isUser(message: AdminChatMessage) {
             rows="1"
             :disabled="chat.isGenerating"
             placeholder="Ask anything or describe what you need…"
-            class="w-full resize-none bg-transparent px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 dark:text-white"
+            class="w-full resize-none bg-transparent px-3.5 py-3 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 dark:text-white"
             aria-label="Chat message"
             @keydown="handleKeyDown"
           />
@@ -354,10 +367,10 @@ function isUser(message: AdminChatMessage) {
               :disabled="!prompt.trim() || chat.isGenerating"
               :class="
                 cn(
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
+                  'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                   prompt.trim() && !chat.isGenerating
                     ? 'bg-brand-500 text-white hover:bg-brand-600'
-                    : 'bg-gray-200 text-gray-400 dark:bg-gray-800',
+                    : 'bg-gray-200 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
                 )
               "
               @click="handleSend"

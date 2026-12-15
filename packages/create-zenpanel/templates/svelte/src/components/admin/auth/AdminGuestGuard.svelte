@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { useAdminAuth } from "@/context/admin-auth-context.svelte";
-  import { navigate } from "@/lib/router.svelte";
+  import { getSearchParams, navigate, safeNextPath } from "@/lib/router.svelte";
   import AdminLoading from "@/components/admin/ui/AdminLoading.svelte";
 
   type Props = { children?: Snippet };
@@ -11,7 +11,7 @@
 
   $effect(() => {
     if (!auth.loading && auth.admin) {
-      navigate("/admin", { replace: true });
+      navigate(safeNextPath(getSearchParams().get("next")), { replace: true });
     }
   });
 </script>

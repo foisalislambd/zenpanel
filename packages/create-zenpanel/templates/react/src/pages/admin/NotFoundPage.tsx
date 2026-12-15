@@ -4,14 +4,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 type Props = {
   /** Inside the admin shell the card is shown in the content area. */
-  variant?: "admin" | "page";
+  variant?: "admin" | "page" | "inline";
 };
 
 export default function NotFoundPage({ variant = "page" }: Props) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   useDocumentTitle("Page not found");
-  const inAdmin = variant === "admin";
+  const inAdmin = variant === "admin" || variant === "inline";
 
   const body = (
     <div className="mx-auto flex max-w-md flex-col items-center text-center">

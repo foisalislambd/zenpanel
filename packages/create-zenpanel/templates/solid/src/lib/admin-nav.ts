@@ -27,6 +27,25 @@ export function isAdminNavActive(pathname: string, href: string) {
   return href === "/admin" ? path === "/admin" : matchesSection(path, href);
 }
 
+/**
+ * Validate a `?next=` return target: internal admin paths only.
+ * Rejects absolute/protocol-relative URLs, backslashes and the login page
+ * itself (redirect loop). Falls back to the dashboard.
+ */
+export function safeInternalPath(value: string | null | undefined, fallback = "/admin"): string {
+  if (!value || typeof value !== "string") return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
+  try {
+    const url = new URL(value, "http://zenpanel.invalid");
+    const path = normalizePathname(url.pathname);
+    if (path !== "/admin" && !path.startsWith("/admin/")) return fallback;
+    if (path === "/admin/login") return fallback;
+    return `${path}${url.search}${url.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
 export function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }

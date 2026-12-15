@@ -3,6 +3,7 @@
  * pagination, CSV export, create / edit / view / delete with confirmation.
  * Without `onCreate` / `onUpdate` / `onDelete` it edits a per-tab preview copy.
  */
+import { getAdmin, requireAuth } from "./auth.js";
 import { firstError, validateResource } from "./lib/admin-forms.js";
 import {
   RESOURCE_STATUSES,
@@ -17,6 +18,7 @@ import { downloadCsv, nextSort } from "./lib/sort.js";
 import {
   addButton,
   applyFieldErrors,
+  clearErrorsOnInput,
   confirmDialog,
   emptyBlock,
   exportButton,
@@ -35,7 +37,7 @@ import {
   thClass,
   toast,
 } from "./ui.js";
-import { escapeHtml, navSectionFor, pageHeader, refreshIcons } from "./utils.js";
+import { captureFocus, escapeHtml, navSectionFor, pageHeader, refreshIcons, restoreFocus } from "./utils.js";
 
 const dtClass = "text-xs font-medium tracking-wide text-gray-500 uppercase";
 
@@ -63,6 +65,10 @@ export function renderResourcePage(root, options) {
     onDelete,
   } = options;
   if (!root) return;
+  if (!getAdmin()) {
+    requireAuth();
+    return;
+  }
 
   const label = resourceLabel.toLowerCase();
   const plural = pluralize(label, 2);
@@ -99,6 +105,7 @@ export function renderResourcePage(root, options) {
   const searchInput = root.querySelector("[data-search]");
 
   function paint() {
+    const captured = captureFocus(root);
     const all = store.get();
     const rows = filtered();
     const paged = slicePage(rows, state.page, state.pageSize);
@@ -186,6 +193,7 @@ export function renderResourcePage(root, options) {
         ${pagination({ ...paged, total: rows.length, pageSize: state.pageSize })}`;
     }
     refreshIcons();
+    restoreFocus(root, captured);
   }
 
   /* ------------------------------------------------------------ dialogs */
@@ -227,8 +235,11 @@ export function renderResourcePage(root, options) {
       onClose: () => newFlag.clear(),
     });
     dlg.root.querySelector(`#${id}-title`).focus();
+    clearErrorsOnInput(dlg.root);
+    let saving = false;
     dlg.root.querySelector("form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (saving) return;
       const form = e.currentTarget;
       const input = {
         title: form.querySelector(`#${id}-title`).value.trim(),
@@ -238,6 +249,9 @@ export function renderResourcePage(root, options) {
       const errors = validateResource(input, { titleLabel, metaLabel, titleIsEmail });
       if (!applyFieldErrors(dlg.root, id, errors, ["title", "meta"]) || firstError(["title", "meta"], errors)) return;
       const payload = { ...input, meta: input.meta || undefined };
+      saving = true;
+      const submitBtn = dlg.root.querySelector('[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         if (!item) {
           const created = onCreate
@@ -245,16 +259,26 @@ export function renderResourcePage(root, options) {
             : { id: previewId(label.slice(0, 3)), updatedAt: new Date().toISOString(), ...payload };
           store.set((list) => [created, ...list]);
           state.status = "all";
+          state.query = "";
+          searchInput.value = "";
           state.page = 1;
-          toast({ title: `${capitalize(label)} created`, description: `“${created.title}” was added.` });
+          toast({
+            title: `${capitalize(label)} created`,
+            description: `“${created.title}” was added to this preview. Connect your API to save it for real.`,
+          });
         } else {
           const updated = onUpdate ? await onUpdate(item, payload) : { ...item, ...payload, updatedAt: new Date().toISOString() };
           store.set((list) => list.map((i) => (i.id === item.id ? updated : i)));
-          toast({ title: "Changes saved", description: `“${updated.title}” was updated.` });
+          toast({
+            title: "Changes saved",
+            description: `“${updated.title}” was updated in this preview. Connect your API to save it for real.`,
+          });
         }
         dlg.close();
         paint();
       } catch (err) {
+        saving = false;
+        if (submitBtn) submitBtn.disabled = false;
         toast({ variant: "error", title: "Could not save", description: err instanceof Error ? err.message : undefined });
       }
     });
@@ -271,7 +295,7 @@ export function renderResourcePage(root, options) {
           ${dl(titleLabel, escapeHtml(item.title))}
           ${dl("Status", statusBadge(item.status, statusText(item.status)))}
           ${dl(metaLabel, escapeHtml(item.meta || "-"))}
-          ${dl("Last updated", escapeHtml(new Date(item.updatedAt).toLocaleString()))}
+          ${dl("Last updated", escapeHtml(Number.isFinite(new Date(item.updatedAt).getTime()) ? new Date(item.updatedAt).toLocaleString() : "-"))}
           ${dl("ID", `<code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">${escapeHtml(item.id)}</code>`)}
         </dl>`,
       footer: `
@@ -292,12 +316,16 @@ export function renderResourcePage(root, options) {
     confirmDialog({
       title: `Delete ${label}?`,
       confirmLabel: `Delete ${label}`,
+      html: true,
       message: `<strong class="font-semibold text-gray-900 dark:text-white">“${escapeHtml(item.title)}”</strong> will be permanently removed. This action cannot be undone.`,
       onConfirm: async () => {
         try {
           await onDelete?.(item);
           store.set((list) => list.filter((i) => i.id !== item.id));
-          toast({ title: `${capitalize(label)} deleted`, description: `“${item.title}” was removed.` });
+          toast({
+            title: `${capitalize(label)} deleted`,
+            description: `“${item.title}” was removed from this preview.`,
+          });
           paint();
         } catch (err) {
           toast({ variant: "error", title: "Could not delete", description: err instanceof Error ? err.message : undefined });
@@ -377,4 +405,5 @@ export function renderResourcePage(root, options) {
   const newFlag = takeQueryFlag("new");
   paint();
   if (newFlag.hit) openEditor(null);
+  window.addEventListener("zenpanel:new", () => openEditor(null));
 }

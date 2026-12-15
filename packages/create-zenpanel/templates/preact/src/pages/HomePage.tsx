@@ -1,7 +1,9 @@
 import { adminConfig } from "@/config/admin.config";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import { Link } from "react-router-dom";
 
 export default function HomePage() {
+  useDocumentTitle();
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-6 py-16">
       <div className="mx-auto max-w-lg text-center">

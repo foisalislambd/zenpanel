@@ -24,7 +24,7 @@
       return;
     }
     values = { current: "", next: "", confirm: "" };
-    toast({ title: "Password updated", description: "Use your new password next time you sign in." });
+    toast({ variant: "info", title: "Preview only", description: "Password form validated locally - no password was changed." });
   }
 </script>
 
@@ -34,6 +34,7 @@
       id="security-{key}"
       type={show ? "text" : "password"}
       bind:value={values[key]}
+      oninput={() => (errors = { ...errors, [key]: undefined })}
       autocomplete={key === "current" ? "current-password" : "new-password"}
       aria-invalid={Boolean(errors[key])}
       aria-describedby={fieldDescribedBy(`security-${key}`, errors[key], hint)}
@@ -50,7 +51,7 @@
   </div>
   <button
     type="button"
-    class="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+    class="inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
     onclick={() => (show = !show)}
   >
     {#if show}

@@ -13,6 +13,8 @@ Thanks for your interest in contributing. This guide keeps changes focused and r
 ## Repository layout
 
 - `packages/create-zenpanel` - CLI published as `create-zenpanel`
+- `packages/zenpanel` - signpost stub package
+- `scripts/` - template runner, CLI smoke tests, tarball checks
 - `packages/create-zenpanel/templates/nextjs` - Next.js template
 - `packages/create-zenpanel/templates/react` - React + Vite template
 - `packages/create-zenpanel/templates/preact` - Preact + Vite template
@@ -28,7 +30,7 @@ Thanks for your interest in contributing. This guide keeps changes focused and r
 ```bash
 git clone https://github.com/Foisalislambd/zenpanel.git
 cd zenpanel
-npm install
+npm ci
 npm run build
 ```
 
@@ -63,7 +65,7 @@ npm run dev:astro
 npm run dev:angular
 ```
 
-You can still `cd packages/create-zenpanel/templates/<framework>` and run `npm install` / `npm run dev` there if you prefer.
+You can still `cd packages/create-zenpanel/templates/<framework>` and run `npm ci` / `npm run dev` there if you prefer.
 
 Preview login: `admin` / `admin` at `/admin/login`.
 
@@ -76,6 +78,9 @@ Preview login: `admin` / `admin` at `/admin/login`.
 
 ```bash
 npm run build
+npm run typecheck
+node scripts/smoke-cli.mjs
+node scripts/check-tarball.mjs
 ```
 
 For template UI changes, also build that template:

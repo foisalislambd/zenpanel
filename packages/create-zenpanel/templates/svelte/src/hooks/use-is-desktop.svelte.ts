@@ -1,10 +1,15 @@
 export const DESKTOP_BREAKPOINT = 1024;
 
-export function createIsDesktop() {
-  let isDesktop = $state(false);
+export function createIsDesktop(breakpoint = DESKTOP_BREAKPOINT) {
+  // Synchronous initial value so first paint already uses the right layout.
+  let isDesktop = $state(
+    typeof window !== "undefined"
+      ? window.matchMedia(`(min-width: ${breakpoint}px)`).matches
+      : false,
+  );
 
   $effect(() => {
-    const mq = window.matchMedia(`(min-width: ${DESKTOP_BREAKPOINT}px)`);
+    const mq = window.matchMedia(`(min-width: ${breakpoint}px)`);
     isDesktop = mq.matches;
 
     const onChange = () => {

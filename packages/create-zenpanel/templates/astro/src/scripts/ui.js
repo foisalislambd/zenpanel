@@ -33,7 +33,9 @@ function ensureToastHost() {
 }
 
 /** @param {{ title: string, description?: string, variant?: "success"|"error"|"info", duration?: number }} t */
-export function toast({ title, description, variant = "success", duration = 4000 }) {
+export function toast({ title, description, variant = "success", duration }) {
+  // Errors stay longer; hover/focus pauses the timer (below).
+  if (duration === undefined) duration = variant === "error" ? 8000 : 4000;
   const host = ensureToastHost();
   const el = document.createElement("div");
   el.id = `zp-toast-${++toastSeq}`;
@@ -46,15 +48,36 @@ export function toast({ title, description, variant = "success", duration = 4000
       <p class="text-sm font-semibold text-gray-900 dark:text-white">${escapeHtml(title)}</p>
       ${description ? `<p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">${escapeHtml(description)}</p>` : ""}
     </div>
-    <button type="button" data-dismiss class="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200" aria-label="Dismiss notification">
+    <button type="button" data-dismiss class="-m-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200" aria-label="Dismiss notification">
       ${icon("x", "h-4 w-4")}
     </button>`;
-  const remove = () => el.remove();
+  let timer = null;
+  let remaining = duration;
+  let startedAt = 0;
+  const remove = () => {
+    clearTimeout(timer);
+    el.remove();
+  };
+  const arm = () => {
+    if (remaining <= 0) return;
+    startedAt = Date.now();
+    timer = setTimeout(remove, remaining);
+  };
+  const pause = () => {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    remaining = Math.max(0, remaining - (Date.now() - startedAt));
+  };
+  el.addEventListener("mouseenter", pause);
+  el.addEventListener("mouseleave", arm);
+  el.addEventListener("focusin", pause);
+  el.addEventListener("focusout", arm);
   el.querySelector("[data-dismiss]").addEventListener("click", remove);
   host.appendChild(el);
   while (host.children.length > 4) host.firstElementChild.remove();
   refreshIcons();
-  if (duration > 0) setTimeout(remove, duration);
+  arm();
 }
 
 /* ----------------------------------------------------------------- dialogs */
@@ -88,7 +111,7 @@ export function openDialog({ title, description, body, footer = "", placement = 
           <h2 id="${id}-title" class="truncate text-lg font-semibold text-gray-900 dark:text-white">${escapeHtml(title)}</h2>
           ${description ? `<p id="${id}-desc" class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">${escapeHtml(description)}</p>` : ""}
         </div>
-        <button type="button" data-close class="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200" aria-label="Close">
+        <button type="button" data-close class="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200" aria-label="Close">
           ${icon("x", "h-5 w-5")}
         </button>
       </div>
@@ -112,10 +135,12 @@ export function openDialog({ title, description, body, footer = "", placement = 
 }
 
 /**
- * @param {{ title: string, message: string, confirmLabel: string, cancelLabel?: string,
+ * `message` is escaped by default. Pass `html: true` only for markup you
+ * built yourself with every interpolated value already escaped.
+ * @param {{ title: string, message: string, html?: boolean, confirmLabel: string, cancelLabel?: string,
  *   tone?: "danger"|"default", onConfirm: () => void | Promise<void> }} options
  */
-export function confirmDialog({ title, message, confirmLabel, cancelLabel = "Cancel", tone = "danger", onConfirm }) {
+export function confirmDialog({ title, message, html = false, confirmLabel, cancelLabel = "Cancel", tone = "danger", onConfirm }) {
   const dlg = openDialog({
     title,
     size: "sm",
@@ -126,7 +151,7 @@ export function confirmDialog({ title, message, confirmLabel, cancelLabel = "Can
             ? `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-error-50 text-error-500 dark:bg-error-500/15">${icon("triangle-alert", "h-5 w-5")}</span>`
             : ""
         }
-        <div class="text-sm leading-relaxed text-gray-600 dark:text-gray-300">${message}</div>
+        <div class="text-sm leading-relaxed text-gray-600 dark:text-gray-300">${html ? message : escapeHtml(message)}</div>
       </div>`,
     footer: `
       <button type="button" data-autofocus data-close class="admin-btn admin-btn-secondary">${escapeHtml(cancelLabel)}</button>
@@ -143,7 +168,7 @@ export function confirmDialog({ title, message, confirmLabel, cancelLabel = "Can
 /* ------------------------------------------------------------------- forms */
 
 export const inputClass =
-  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 shadow-xs transition placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-white/5";
+  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-base text-gray-900 shadow-xs transition placeholder:text-gray-500 sm:text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-white/5";
 export const inputErrorClass = "border-error-500 focus:border-error-500 focus:ring-error-500/20 dark:border-error-500";
 
 /** Label + control + hint/error slot. The control must carry `id`. */
@@ -192,6 +217,33 @@ export function applyFieldErrors(scope, prefix, errors, order) {
   return !first;
 }
 
+/** Clear one field's error (call on input so errors don't stick while typing). */
+export function clearFieldError(scope, id) {
+  const input = scope.querySelector(`#${CSS.escape(id)}`);
+  if (!input || input.getAttribute("aria-invalid") !== "true") return;
+  input.setAttribute("aria-invalid", "false");
+  inputErrorClass.split(" ").forEach((c) => input.classList.remove(c));
+  const err = scope.querySelector(`#${CSS.escape(id)}-error`);
+  if (err) {
+    err.textContent = "";
+    err.hidden = true;
+  }
+  const hint = scope.querySelector(`#${CSS.escape(id)}-hint`);
+  if (hint) {
+    hint.hidden = false;
+    input.setAttribute("aria-describedby", `${id}-hint`);
+  } else {
+    input.removeAttribute("aria-describedby");
+  }
+}
+
+/** Wire "clear error on change" for every field inside a form/dialog root. */
+export function clearErrorsOnInput(scope) {
+  scope.addEventListener("input", (e) => {
+    if (e.target.id) clearFieldError(scope, e.target.id);
+  });
+}
+
 /* ----------------------------------------------------------- table helpers */
 
 const pendingTitle = "Available after you connect your API";
@@ -199,8 +251,8 @@ const pendingTitle = "Available after you connect your API";
 export function addButton(label, { action = "add", enabled = true } = {}) {
   return `
     <button type="button" data-act="${action}" ${enabled ? "" : `disabled title="${pendingTitle}"`}
-      class="inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white ${
-        enabled ? "bg-brand-500 shadow-sm shadow-brand-500/20 hover:bg-brand-600" : "cursor-not-allowed bg-brand-500/50 text-white/90"
+      class="inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white ${
+        enabled ? "bg-brand-500 hover:bg-brand-600" : "cursor-not-allowed bg-brand-500/50 text-white/90"
       }">
       ${icon("plus", "h-4 w-4")}
       ${escapeHtml(label)}
@@ -212,7 +264,7 @@ export function exportButton(disabled) {
 }
 
 export function rowActions(itemLabel, id, { size = "sm" } = {}) {
-  const dim = size === "md" ? "h-9 w-9" : "h-8 w-8";
+  const dim = "h-10 w-10";
   const px = size === "md" ? "h-[18px] w-[18px]" : "h-4 w-4";
   const base = `flex items-center justify-center rounded-lg text-gray-500 transition-colors dark:text-gray-400 ${dim}`;
   const idle = "hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200";
@@ -259,9 +311,9 @@ export function filterGroup({ ariaLabel, label = "", options, value, name }) {
           const on = o.value === value;
           return `
           <button type="button" data-filter="${escapeHtml(name)}" data-value="${escapeHtml(o.value)}" aria-pressed="${on}"
-            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+            class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               on
-                ? "bg-brand-500 text-white shadow-sm shadow-brand-500/20"
+                ? "bg-brand-500 text-white"
                 : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5"
             }">
             ${escapeHtml(o.label)}
@@ -279,21 +331,21 @@ export function filterGroup({ ariaLabel, label = "", options, value, name }) {
 export function searchBox({ value, placeholder, ariaLabel }) {
   return `
     <div class="relative w-full max-w-md">
-      ${icon("search", "pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400")}
+      ${icon("search", "pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500")}
       <input type="search" data-search value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" aria-label="${escapeHtml(ariaLabel)}"
-        class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden" />
+        class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-11 pl-10 text-base text-gray-900 outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 sm:text-sm dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden" />
       <button type="button" data-act="clear-search" ${value ? "" : "hidden"} aria-label="Clear search"
-        class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10">
+        class="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10">
         ${icon("x", "h-4 w-4")}
       </button>
     </div>`;
 }
 
 const pgButton =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 min-w-10 items-center justify-center rounded-lg px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 const pgIdle =
   "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5";
-const pgActive = "bg-brand-500 text-white shadow-sm shadow-brand-500/20";
+const pgActive = "bg-brand-500 text-white";
 
 export function pagination({ page, pageCount, total, pageSize }) {
   if (total === 0) return "";
@@ -308,7 +360,7 @@ export function pagination({ page, pageCount, total, pageSize }) {
         </p>
         <label class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
           Rows
-          <select data-page-size class="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+          <select data-page-size class="h-10 rounded-lg border border-gray-200 bg-white px-2 text-base text-gray-700 sm:text-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
             ${ADMIN_PAGE_SIZE_OPTIONS.map((s) => `<option value="${s}" ${s === pageSize ? "selected" : ""}>${s}</option>`).join("")}
           </select>
         </label>
@@ -318,7 +370,7 @@ export function pagination({ page, pageCount, total, pageSize }) {
         ${pageWindow(page, pageCount)
           .map((p) =>
             p === "ellipsis"
-              ? '<span class="px-1 text-sm text-gray-400" aria-hidden="true">…</span>'
+              ? '<span class="px-1 text-sm text-gray-500" aria-hidden="true">…</span>'
               : `<button type="button" data-page="${p}" aria-label="Page ${p}" ${p === page ? 'aria-current="page"' : ""} class="${pgButton} ${p === page ? pgActive : pgIdle}">${p}</button>`,
           )
           .join("")}
@@ -331,7 +383,7 @@ export function pagination({ page, pageCount, total, pageSize }) {
 export function emptyBlock({ iconName, title, description, action = "" }) {
   return `
     <div class="flex flex-col items-center px-6 py-16 text-center">
-      <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500">${icon(iconName, "h-6 w-6")}</span>
+      <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">${icon(iconName, "h-6 w-6")}</span>
       <p class="mt-4 text-base font-semibold text-gray-900 dark:text-white">${escapeHtml(title)}</p>
       <p class="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-gray-500 dark:text-gray-400">${escapeHtml(description)}</p>
       ${action ? `<div class="mt-5">${action}</div>` : ""}
@@ -371,8 +423,8 @@ export function dashboardSkeleton() {
     <div class="admin-content flex flex-col gap-5" role="status" aria-live="polite" aria-busy="true">
       <span class="sr-only">Loading dashboard…</span>
       <div class="admin-skeleton h-36 rounded-2xl" aria-hidden="true"></div>
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">${card.repeat(6)}</div>
-      <div class="grid gap-5 xl:grid-cols-3">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">${card.repeat(12)}</div>
+      <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <div class="admin-skeleton h-80 rounded-xl xl:col-span-2" aria-hidden="true"></div>
         <div class="admin-skeleton h-80 rounded-xl" aria-hidden="true"></div>
       </div>
@@ -394,7 +446,15 @@ export function previewCollection(key, initial) {
   let items = initial;
   try {
     const raw = sessionStorage.getItem(STORE_PREFIX + key);
-    if (raw) items = JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Corrupted / wrong-shape storage falls back to the seed data.
+      if (Array.isArray(parsed) && parsed.every((i) => i && typeof i === "object" && typeof i.id === "string")) {
+        items = parsed;
+      } else {
+        sessionStorage.removeItem(STORE_PREFIX + key);
+      }
+    }
   } catch {
     // ignore
   }

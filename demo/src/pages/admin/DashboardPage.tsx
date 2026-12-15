@@ -126,8 +126,8 @@ export default function AdminDashboardPage() {
 
       {stats && <StatsCards stats={stats} />}
 
-      <div className="grid items-start gap-5 xl:grid-cols-3">
-        <div className="space-y-5 xl:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+        <div className="min-w-0 space-y-5 xl:col-span-2">
           {chart.length > 0 && <RevenueChart data={chart} />}
           <ActivityFeed items={activity} />
         </div>
@@ -140,7 +140,7 @@ export default function AdminDashboardPage() {
         )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <RecentOrdersTable orders={orders} />
         <RecentUsersTable users={users} />
       </div>

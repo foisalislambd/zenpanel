@@ -31,7 +31,7 @@ function ActionButton({
   ...rest
 }: ActionButtonProps) {
   const enabled = Boolean(onClick) && !pending;
-  const dim = size === "md" ? "h-9 w-9" : "h-8 w-8";
+  const dim = size === "md" ? "h-11 w-11" : "h-10 w-10";
   const iconSize = size === "md" ? "h-[18px] w-[18px]" : "h-4 w-4";
 
   return (

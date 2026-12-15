@@ -56,7 +56,9 @@ const fallbackConfig = {
 };
 
 function formatRelativeTime(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "-";
+  const diff = Date.now() - time;
   const minutes = Math.floor(diff / 60000);
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes}m`;
@@ -104,7 +106,7 @@ export function ActivityFeed({ items }: Props) {
                     {item.meta}
                   </span>
                 )}
-                <span className="shrink-0 text-xs tabular-nums text-gray-400">
+                <span className="shrink-0 text-xs tabular-nums text-gray-500">
                   {formatRelativeTime(item.timestamp)}
                 </span>
               </li>

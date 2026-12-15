@@ -23,9 +23,9 @@
     type ResourceStatusFilter,
   } from "@/lib/admin-resources";
   import { useAdminToast } from "@/lib/admin-toast.svelte";
-  import { formatDate } from "@/lib/format";
+  import { formatDate, formatDateTime } from "@/lib/format";
   import { ADMIN_PAGE_SIZE, slicePage } from "@/lib/pagination";
-  import { getSearchParams, setSearchParams } from "@/lib/router.svelte";
+  import { getSearchParams, setSearchParams, usePathname } from "@/lib/router.svelte";
   import { downloadCsv, nextSort, type SortState } from "@/lib/sort";
 
   /**
@@ -89,6 +89,17 @@
     ...RESOURCE_STATUSES.map((s) => ({ value: s as ResourceStatusFilter, label: statusText(s), count: counts[s] })),
   ]);
 
+  const location = usePathname();
+  $effect(() => {
+    // React to ?new=1 even when already on this page (palette / quick actions).
+    if (new URLSearchParams(location.search).get("new") === "1") {
+      editing = "new";
+      const params = getSearchParams();
+      params.delete("new");
+      setSearchParams(params);
+    }
+  });
+
   const errMsg = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
   function clearFilters() {
@@ -114,8 +125,7 @@
           ? await onCreate(input)
           : { id: previewId(label.slice(0, 3)), updatedAt: new Date().toISOString(), ...input };
         store.items = [created, ...store.items];
-        statusFilter = "all";
-        page = 1;
+        clearFilters();
         toast({ title: `${capitalize(label)} created`, description: `“${created.title}” was added.` });
       } else if (target) {
         const updated = onUpdate ? await onUpdate(target, input) : { ...target, ...input, updatedAt: new Date().toISOString() };
@@ -173,19 +183,19 @@
 
   <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
     <div class="relative w-full max-w-md">
-      <Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden={true} />
+      <Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden={true} />
       <input
         type="search"
         bind:value={query}
         oninput={() => (page = 1)}
         placeholder={searchPlaceholder}
-        class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+        class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-12 pl-10 text-base text-gray-900 sm:text-sm outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
         aria-label="Search {plural}"
       />
       {#if query}
         <button
           type="button"
-          class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+          class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
           aria-label="Clear search"
           onclick={() => {
             query = "";
@@ -210,7 +220,7 @@
   <div class="admin-card w-full overflow-hidden">
     {#if filtered.length === 0}
       <div class="flex flex-col items-center px-6 py-16 text-center">
-        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">
           {#if store.items.length === 0}
             <Inbox class="h-6 w-6" aria-hidden={true} />
           {:else}
@@ -352,7 +362,7 @@
         </div>
         <div>
           <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Last updated</dt>
-          <dd class="mt-1 text-gray-900 dark:text-white">{new Date(viewing.updatedAt).toLocaleString()}</dd>
+          <dd class="mt-1 text-gray-900 dark:text-white">{formatDateTime(viewing.updatedAt)}</dd>
         </div>
         <div>
           <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">ID</dt>

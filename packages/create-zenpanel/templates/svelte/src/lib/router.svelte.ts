@@ -50,10 +50,16 @@ const ADMIN_ROUTES: Record<string, AdminRouteId> = {
   "/admin/settings": "admin-settings",
 };
 
+/** Segment-boundary check: `/admin` and `/admin/...` match, `/administrator` does not. */
+export function isAdminPath(pathname: string): boolean {
+  const path = normalizePath(pathname);
+  return path === "/admin" || path.startsWith("/admin/");
+}
+
 export function matchRoute(pathname: string): MatchedRoute {
   const path = normalizePath(pathname);
   if (path === "/") return { id: "home", pathname: path };
-  if (path.startsWith("/admin")) {
+  if (isAdminPath(path)) {
     const id = ADMIN_ROUTES[path] ?? "admin-not-found";
     return { id, pathname: path };
   }
@@ -61,7 +67,7 @@ export function matchRoute(pathname: string): MatchedRoute {
 }
 
 export function isAdminRoute(pathname: string): boolean {
-  return normalizePath(pathname).startsWith("/admin");
+  return isAdminPath(pathname);
 }
 
 export function isAdminAuthRoute(pathname: string): boolean {
@@ -70,7 +76,40 @@ export function isAdminAuthRoute(pathname: string): boolean {
 
 export function isAdminDashboardRoute(pathname: string): boolean {
   const path = normalizePath(pathname);
-  return path.startsWith("/admin") && path !== "/admin/login";
+  return isAdminPath(path) && path !== "/admin/login";
+}
+
+
+/**
+ * Validate a `?next=` return target: internal admin paths only.
+ * Rejects absolute/protocol-relative URLs, backslashes and the login page itself.
+ */
+export function safeNextPath(raw: string | null | undefined, fallback = "/admin"): string {
+  if (!raw) return fallback;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return fallback;
+  }
+  if (
+    !decoded.startsWith("/") ||
+    decoded.startsWith("//") ||
+    decoded.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(decoded)
+  ) {
+    return fallback;
+  }
+  const url = new URL(decoded, "http://zenpanel.invalid");
+  if (!isAdminPath(url.pathname) || url.pathname === "/admin/login") return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+let internalHistoryDepth = 0;
+
+/** True when in-app navigation created a history entry to go back to. */
+export function canGoBack(): boolean {
+  return internalHistoryDepth > 0;
 }
 
 let pathname = $state(
@@ -94,7 +133,10 @@ export function navigate(path: string, options: NavigateOptions = {}) {
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (current !== next) {
     if (options.replace) window.history.replaceState({}, "", next);
-    else window.history.pushState({}, "", next);
+    else {
+      window.history.pushState({}, "", next);
+      internalHistoryDepth += 1;
+    }
   }
   syncFromLocation();
 }

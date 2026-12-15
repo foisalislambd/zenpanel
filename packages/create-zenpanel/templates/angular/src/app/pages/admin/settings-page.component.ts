@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AdminPageHeaderComponent } from '@/app/admin/layout/admin-page-header.component';
+import { adminConfig, adminNavItems } from '@/app/core/admin.config';
 import { AccountSettingsComponent } from '@/app/admin/settings/account-settings.component';
 import { PreferencesSettingsComponent } from '@/app/admin/settings/preferences-settings.component';
 import { SecuritySettingsComponent } from '@/app/admin/settings/security-settings.component';
@@ -38,7 +39,7 @@ import { SETTINGS_TABS, parseSettingsTab, type SettingsTabId } from '@/app/lib/p
             [attr.aria-selected]="activeTab() === tab.id"
             [attr.aria-controls]="'settings-panel-' + tab.id"
             [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
-            class="-mb-[2px] shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors"
+            class="-mb-[2px] inline-flex min-h-10 shrink-0 items-center border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors"
             [class]="
               activeTab() === tab.id
                 ? 'border-brand-500 text-brand-600 dark:text-brand-400'
@@ -73,6 +74,37 @@ import { SETTINGS_TABS, parseSettingsTab, type SettingsTabId } from '@/app/lib/p
               }
               @default {
                 <div app-settings-card title="Branding & navigation" description="Panel name, logo letter, sidebar links and login copy.">
+                  <dl class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Panel name</dt>
+                      <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ brand.name }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Tagline</dt>
+                      <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ brand.tagline }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Logo letter</dt>
+                      <dd class="mt-1 flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-white">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">{{ brand.letter }}</span>
+                        {{ brand.letter }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Site URL</dt>
+                      <dd class="mt-1 text-sm font-medium break-all text-gray-900 dark:text-white">{{ brand.siteUrl }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Login description</dt>
+                      <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ brand.loginDescription }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Sidebar links</dt>
+                      <dd class="mt-1 text-sm text-gray-900 dark:text-white">
+                        {{ navCount }} links: {{ navNames }}
+                      </dd>
+                    </div>
+                  </dl>
                   <p class="text-sm text-gray-600 dark:text-gray-300">
                     Edit
                     <code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">src/app/core/admin.config.ts</code>
@@ -93,6 +125,9 @@ export class SettingsPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly tabs = SETTINGS_TABS;
+  readonly brand = adminConfig.brand;
+  readonly navCount = adminNavItems.length;
+  readonly navNames = adminNavItems.map((item) => item.name).join(', ');
 
   private readonly tabParam = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('tab'))), {
     initialValue: this.route.snapshot.queryParamMap.get('tab'),

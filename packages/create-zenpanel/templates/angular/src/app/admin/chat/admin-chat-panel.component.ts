@@ -7,8 +7,10 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +23,7 @@ import {
 import { adminConfig } from '@/app/core/admin.config';
 import { previewSendAdminChatMessage } from '@/app/lib/admin-api';
 import { IconComponent } from '@/app/shared/icon.component';
+import { activateDialog, hasOpenDialog } from '@/app/lib/dialog';
 import { AdminChatMarkdownComponent } from './admin-chat-markdown.component';
 
 const DASHBOARD_QUICK_ACTIONS: AdminChatQuickAction[] = [
@@ -51,28 +54,29 @@ const DEFAULT_QUICK_ACTIONS: AdminChatQuickAction[] = [
   imports: [FormsModule, IconComponent, AdminChatMarkdownComponent],
   template: `
     @if (chat.isOpen()) {
-      @if (!chat.isDesktop()) {
-        <button
-          type="button"
-          class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+      @if (overlayMode()) {
+        <div
+          class="fixed inset-0 z-40 bg-black/40"
+          aria-hidden="true"
           (click)="chat.closePanel()"
-          aria-label="Close chat"
-        ></button>
+        ></div>
       }
 
       <aside
+        #panelRef
+        tabindex="-1"
         class="admin-chat-panel admin-content-editor-panel flex flex-col"
-        [class.fixed]="overlay || !chat.isDesktop()"
-        [class.top-0]="overlay || !chat.isDesktop()"
-        [class.right-0]="overlay || !chat.isDesktop()"
-        [class.z-50]="overlay || !chat.isDesktop()"
-        [class.h-dvh]="overlay || !chat.isDesktop()"
-        [class.shadow-2xl]="overlay || !chat.isDesktop()"
-        [class.h-full]="!(overlay || !chat.isDesktop())"
-        [class.shrink-0]="!(overlay || !chat.isDesktop())"
+        [class.fixed]="overlayMode()"
+        [class.top-0]="overlayMode()"
+        [class.right-0]="overlayMode()"
+        [class.z-50]="overlayMode()"
+        [class.h-dvh]="overlayMode()"
+        [class.shadow-2xl]="overlayMode()"
+        [class.h-full]="!overlayMode()"
+        [class.shrink-0]="!overlayMode()"
         [style.width]="panelWidth()"
-        [attr.role]="overlay || !chat.isDesktop() ? 'dialog' : null"
-        [attr.aria-modal]="overlay || !chat.isDesktop() ? true : null"
+        [attr.role]="overlayMode() ? 'dialog' : null"
+        [attr.aria-modal]="overlayMode() ? true : null"
         aria-label="AI assistant panel"
       >
         <div class="admin-content-editor-panel-header shrink-0">
@@ -125,19 +129,16 @@ const DEFAULT_QUICK_ACTIONS: AdminChatQuickAction[] = [
                   [class.justify-start]="msg.role !== 'user'"
                 >
                   <div
-                    class="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm"
+                    class="max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm"
                     [class.bg-brand-500]="msg.role === 'user'"
                     [class.text-white]="msg.role === 'user'"
-                    [class.shadow-brand-500/20]="msg.role === 'user'"
                     [class.border]="msg.role !== 'user'"
                     [class.border-gray-200/80]="msg.role !== 'user'"
                     [class.bg-white]="msg.role !== 'user'"
                     [class.text-gray-800]="msg.role !== 'user'"
-                    [class.shadow-gray-200/40]="msg.role !== 'user'"
                     [class.dark:border-gray-700]="msg.role !== 'user'"
                     [class.dark:bg-gray-800]="msg.role !== 'user'"
                     [class.dark:text-gray-100]="msg.role !== 'user'"
-                    [class.dark:shadow-none]="msg.role !== 'user'"
                   >
                     @if (msg.role !== 'user') {
                       <div
@@ -231,17 +232,18 @@ const DEFAULT_QUICK_ACTIONS: AdminChatQuickAction[] = [
 
         <div class="shrink-0 border-t border-gray-200 p-3 dark:border-gray-800">
           <div
-            class="rounded-xl border border-gray-200 bg-gray-50 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-900"
+            class="rounded-xl border border-gray-200 bg-gray-50 focus-within:border-brand-400 focus-within:outline-2 focus-within:outline-brand-500 focus-within:outline-offset-2 dark:border-gray-700 dark:bg-gray-900"
           >
             <textarea
               #textareaRef
+              data-autofocus
               [ngModel]="prompt()"
               (ngModelChange)="onPromptChange($event)"
               (keydown)="handleKeyDown($event)"
               rows="1"
               [disabled]="chat.isGenerating()"
               placeholder="Ask anything or describe what you need…"
-              class="w-full resize-none bg-transparent px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 dark:text-white"
+              class="w-full resize-none bg-transparent px-3.5 py-3 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none disabled:opacity-60 dark:text-white"
               aria-label="Chat message"
             ></textarea>
             <div class="flex items-center justify-end px-2 pb-2">
@@ -249,12 +251,12 @@ const DEFAULT_QUICK_ACTIONS: AdminChatQuickAction[] = [
                 type="button"
                 [disabled]="!prompt().trim() || chat.isGenerating()"
                 (click)="handleSend()"
-                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+                class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
                 [class.bg-brand-500]="!!prompt().trim() && !chat.isGenerating()"
                 [class.text-white]="!!prompt().trim() && !chat.isGenerating()"
                 [class.hover:bg-brand-600]="!!prompt().trim() && !chat.isGenerating()"
                 [class.bg-gray-200]="!prompt().trim() || chat.isGenerating()"
-                [class.text-gray-400]="!prompt().trim() || chat.isGenerating()"
+                [class.text-gray-500]="!prompt().trim() || chat.isGenerating()"
                 [class.dark:bg-gray-800]="!prompt().trim() || chat.isGenerating()"
               >
                 @if (chat.isGenerating()) {
@@ -284,11 +286,27 @@ export class AdminChatPanelComponent implements OnInit, OnDestroy, AfterViewChec
   @ViewChild('endRef') private endRef?: ElementRef<HTMLDivElement>;
   @ViewChild('textareaRef') private textareaRef?: ElementRef<HTMLTextAreaElement>;
 
+  readonly overlayMode = computed(() => this.overlay || !this.chat.isDesktop());
+  private readonly panelRef = viewChild<ElementRef<HTMLElement>>('panelRef');
+
   private onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    // Overlay mode: activateDialog owns Escape (topmost only).
+    // Push layout: close on Escape unless a modal dialog is open above.
+    if (e.key === 'Escape' && !this.overlayMode() && !hasOpenDialog()) {
       this.chat.closePanel();
     }
   };
+
+  constructor() {
+    // Overlay chat is modal: trap focus, Escape closes, focus returns
+    // to the header AI button. Push layout stays non-modal.
+    effect((onCleanup) => {
+      const panel = this.panelRef()?.nativeElement;
+      if (!panel || !this.chat.isOpen() || !this.overlayMode()) return;
+      const release = activateDialog(panel, () => this.chat.closePanel());
+      onCleanup(release);
+    });
+  }
 
   readonly panelWidth = computed(() =>
     this.chat.isDesktop() && !this.overlay ? `${CHAT_PANEL_WIDTH}px` : 'min(100vw, 400px)',
@@ -310,7 +328,8 @@ export class AdminChatPanelComponent implements OnInit, OnDestroy, AfterViewChec
   }
 
   ngAfterViewChecked(): void {
-    this.endRef?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.endRef?.nativeElement.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' });
     const el = this.textareaRef?.nativeElement;
     if (el) {
       el.style.height = 'auto';
@@ -320,6 +339,7 @@ export class AdminChatPanelComponent implements OnInit, OnDestroy, AfterViewChec
 
   onPromptChange(value: string): void {
     this.prompt.set(value);
+    this.error.set(null);
   }
 
   private buildPagePayload() {
@@ -379,6 +399,7 @@ export class AdminChatPanelComponent implements OnInit, OnDestroy, AfterViewChec
   }
 
   handleKeyDown(e: KeyboardEvent): void {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       void this.handleSend();

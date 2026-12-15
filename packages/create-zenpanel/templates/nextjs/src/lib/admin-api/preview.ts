@@ -1,5 +1,5 @@
 import { delay } from "@/lib/delay";
-import { adminBlogPosts, adminNewsletter, adminProjects } from "@/lib/admin-data/resources";
+import { adminBlogPosts, adminCategories, adminNewsletter, adminProducts, adminProjects, adminServiceOrders, adminServices } from "@/lib/admin-data/resources";
 import { adminConversations } from "@/lib/admin-data/messages";
 import type {
   ActivityItem,
@@ -19,25 +19,6 @@ function daysAgo(days: number, hour = 12) {
   return d.toISOString();
 }
 
-/**
- * Dashboard preview sample data.
- * Content counts are derived from the same sample lists the resource pages use,
- * so the dashboard never disagrees with the page you click through to.
- */
-const demoStats: DashboardStats = {
-  totalUsers: 2847,
-  usersByProvider: { email: 1420, google: 890, apple: 312, discord: 225 },
-  newUsersLast7Days: 186,
-  totalAdmins: 4,
-  totalRevenue: 48250,
-  revenueChangePercent: 12.4,
-  newOrdersLast7Days: 42,
-  ordersChangePercent: 8.2,
-  unreadMessages: adminConversations.filter((c) => c.unread > 0).length,
-  totalProjects: adminProjects.length,
-  newsletterSubscribers: adminNewsletter.filter((s) => s.status === "published").length,
-  publishedPosts: adminBlogPosts.filter((p) => p.status === "published").length,
-};
 
 const demoUsers: PortalUserRow[] = [
   {
@@ -50,7 +31,7 @@ const demoUsers: PortalUserRow[] = [
     phone: "+1 415 555 0182",
     status: "active",
     emailVerified: true,
-    lastIp: "104.28.41.12",
+    lastIp: "192.0.2.11",
   },
   {
     id: "u-2",
@@ -62,7 +43,7 @@ const demoUsers: PortalUserRow[] = [
     phone: "+65 8123 4567",
     status: "active",
     emailVerified: false,
-    lastIp: "103.25.88.41",
+    lastIp: "192.0.2.12",
   },
   {
     id: "u-3",
@@ -74,7 +55,7 @@ const demoUsers: PortalUserRow[] = [
     phone: null,
     status: "active",
     emailVerified: true,
-    lastIp: "88.12.203.55",
+    lastIp: "192.0.2.13",
   },
   {
     id: "u-4",
@@ -86,7 +67,7 @@ const demoUsers: PortalUserRow[] = [
     phone: "+353 87 123 4567",
     status: "banned",
     emailVerified: true,
-    lastIp: "78.153.201.9",
+    lastIp: "192.0.2.14",
   },
   {
     id: "u-5",
@@ -98,31 +79,39 @@ const demoUsers: PortalUserRow[] = [
     phone: "+91 98765 43210",
     status: "active",
     emailVerified: true,
-    lastIp: "49.36.112.88",
+    lastIp: "192.0.2.15",
   },
   {
     id: "u-6",
-    name: "foisal",
-    email: "ifoisal463@gmail.com",
+    name: "Alex Morgan",
+    email: "alex.m@example.com",
     authProvider: "email",
-    createdAt: "2026-07-20T10:00:00.000Z",
-    country: null,
+    createdAt: daysAgo(5, 10),
+    country: "Canada",
     phone: null,
     status: "active",
     emailVerified: false,
-    lastIp: "103.112.45.19",
+    lastIp: "192.0.2.16",
   },
 ];
 
-const demoChart: ChartDataPoint[] = [
-  { label: "Mon", revenue: 4200, orders: 4 },
-  { label: "Tue", revenue: 5800, orders: 6 },
-  { label: "Wed", revenue: 3900, orders: 3 },
-  { label: "Thu", revenue: 7200, orders: 8 },
-  { label: "Fri", revenue: 6100, orders: 5 },
-  { label: "Sat", revenue: 8400, orders: 9 },
-  { label: "Sun", revenue: 7650, orders: 7 },
-];
+/**
+ * 90 days of dated sample revenue ending today (deterministic per date, so
+ * ranges never show stale or shifting numbers). `label` is the ISO date;
+ * the chart formats it for display.
+ */
+const demoChart: ChartDataPoint[] = Array.from({ length: 90 }, (_, i) => {
+  const ago = 89 - i;
+  const date = new Date();
+  date.setDate(date.getDate() - ago);
+  const seed = (date.getFullYear() * 372 + (date.getMonth() + 1) * 31 + date.getDate()) % 97;
+  const weekend = date.getDay() === 0 || date.getDay() === 6;
+  return {
+    label: date.toISOString().slice(0, 10),
+    revenue: 3200 + ((seed * 61) % 5400) + (weekend ? 900 : 0),
+    orders: 2 + (seed % 8) + (weekend ? 2 : 0),
+  };
+});
 
 const demoActivity: ActivityItem[] = [
   {
@@ -215,6 +204,44 @@ const demoOrders: RecentOrder[] = [
     createdAt: daysAgo(3, 11),
   },
 ];
+
+
+/**
+ * Dashboard preview stats. Revenue/orders are derived from the dated
+ * chart series above (last 30 / 7 days vs the prior period) so the stat
+ * cards always match the chart summaries.
+ */
+function sumRange(points: ChartDataPoint[], key: "revenue" | "orders") {
+  return points.reduce((sum, point) => sum + point[key], 0);
+}
+function changePercent(current: number, previous: number) {
+  if (previous <= 0) return 0;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+const last30 = demoChart.slice(-30);
+const prior30 = demoChart.slice(-60, -30);
+const last7 = demoChart.slice(-7);
+const prior7 = demoChart.slice(-14, -7);
+const demoStats: DashboardStats = {
+  // Headline totals are sample business metrics; the lists below show
+  // sample rows. Provider counts sum to totalUsers.
+  totalUsers: 2847,
+  usersByProvider: { email: 1420, google: 890, apple: 312, discord: 225 },
+  newUsersLast7Days: 186,
+  totalAdmins: 4,
+  totalRevenue: sumRange(last30, "revenue"),
+  revenueChangePercent: changePercent(sumRange(last30, "revenue"), sumRange(prior30, "revenue")),
+  newOrdersLast7Days: sumRange(last7, "orders"),
+  ordersChangePercent: changePercent(sumRange(last7, "orders"), sumRange(prior7, "orders")),
+  unreadMessages: adminConversations.filter((c) => c.unread > 0).length,
+  totalProjects: adminProjects.length,
+  newsletterSubscribers: adminNewsletter.filter((s) => s.status === "published").length,
+  publishedPosts: adminBlogPosts.filter((p) => p.status === "published").length,
+  totalServices: adminServices.length,
+  totalProducts: adminProducts.length,
+  totalCategories: adminCategories.length,
+  totalServiceOrders: adminServiceOrders.length,
+};
 
 export async function previewLogin(username = "admin") {
   await delay();

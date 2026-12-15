@@ -1,3 +1,13 @@
+# ZenPanel (Astro template)
+
+This is the ZenPanel admin shell for Astro (vanilla JS, no React islands).
+The scripts in `src/scripts/` and styles in `src/styles/` are shared with the
+HTML template (`../html/`) — keep them in sync: apply the same change to both
+(`html/src/js/`, `html/src/css/`), except `config.js` (base-path handling and
+file paths differ) and the `@source` line in the CSS entry. After class
+changes in the HTML template, run its `npm run build` to regenerate the
+committed `src/css/styles.css`.
+
 ## Development
 
 When starting the dev server, use background mode:

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import AdminChatMarkdown from "@/components/admin/chat/AdminChatMarkdown.svelte";
   import {
     CHAT_PANEL_WIDTH,
@@ -9,6 +10,7 @@
   import { adminConfig } from "@/config/admin.config";
   import { previewSendAdminChatMessage } from "@/lib/admin-api";
   import { cn } from "@/lib/cn";
+  import { activateDialog } from "@/lib/dialog";
   import {
     ArrowRight,
     Bot,
@@ -26,11 +28,13 @@
   let error = $state<string | null>(null);
   let endRef = $state<HTMLDivElement | null>(null);
   let textareaRef = $state<HTMLTextAreaElement | null>(null);
+  let panelRef = $state<HTMLElement | null>(null);
 
   $effect(() => {
     chat.messages;
     chat.isGenerating;
-    endRef?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" });
   });
 
   $effect(() => {
@@ -42,16 +46,33 @@
   });
 
   $effect(() => {
-    if (!chat.isOpen) return;
+    if (!chat.isOpen || overlay) return;
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        e.stopPropagation();
         chat.closePanel();
       }
     }
 
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
+  });
+
+  // Overlay mode is a true modal: focus trap, topmost-only Escape, focus restore.
+  $effect(() => {
+    if (!chat.isOpen || !overlay || !panelRef) return;
+    let cancelled = false;
+    let release: (() => void) | null = null;
+    const el = panelRef;
+    void tick().then(() => {
+      if (cancelled || !el.isConnected) return;
+      release = activateDialog(el, () => chat.closePanel(), textareaRef);
+    });
+    return () => {
+      cancelled = true;
+      release?.();
+    };
   });
 
   function buildPagePayload() {
@@ -112,7 +133,7 @@
   }
 
   function handleKeyDown(e: KeyboardEvent) {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       void handleSend();
     }
@@ -163,10 +184,10 @@
   <div class={cn("admin-chat-bubble flex w-full min-w-0", isUser ? "justify-end" : "justify-start")}>
     <div
       class={cn(
-        "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm",
+        "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm",
         isUser
-          ? "bg-brand-500 text-white shadow-brand-500/20"
-          : "border border-gray-200/80 bg-white text-gray-800 shadow-gray-200/40 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:shadow-none",
+          ? "bg-brand-500 text-white"
+          : "border border-gray-200/80 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100",
       )}
     >
       {#if !isUser}
@@ -187,23 +208,26 @@
 {/snippet}
 
 {#if chat.isOpen}
-  {#if !chat.isDesktop}
-    <button
-      type="button"
-      class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+  {#if overlay}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div
+      class="fixed inset-0 z-40 bg-black/40"
       onclick={() => chat.closePanel()}
-      aria-label="Close chat"
-    ></button>
+      aria-hidden="true"
+    ></div>
   {/if}
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <aside
+    bind:this={panelRef}
+    tabindex={overlay ? -1 : undefined}
     class={cn(
       "admin-chat-panel admin-content-editor-panel flex flex-col",
-      overlay || !chat.isDesktop ? "fixed top-0 right-0 z-50 h-dvh shadow-2xl" : "h-full shrink-0",
+      overlay ? "fixed top-0 right-0 z-50 h-dvh shadow-2xl" : "h-full shrink-0",
     )}
-    style:width={chat.isDesktop && !overlay ? `${CHAT_PANEL_WIDTH}px` : "min(100vw, 400px)"}
-    role={overlay || !chat.isDesktop ? "dialog" : undefined}
-    aria-modal={overlay || !chat.isDesktop ? true : undefined}
+    style:width={!overlay ? `${CHAT_PANEL_WIDTH}px` : "min(100vw, 400px)"}
+    role={overlay ? "dialog" : undefined}
+    aria-modal={overlay ? true : undefined}
     aria-label="AI assistant panel"
   >
     <div class="admin-content-editor-panel-header shrink-0">
@@ -325,7 +349,7 @@
           rows={1}
           disabled={chat.isGenerating}
           placeholder="Ask anything or describe what you need…"
-          class="w-full resize-none bg-transparent px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 dark:text-white"
+          class="w-full resize-none bg-transparent px-3.5 py-3 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none disabled:opacity-60 sm:text-sm dark:text-white"
           aria-label="Chat message"
         ></textarea>
         <div class="flex items-center justify-end px-2 pb-2">
@@ -334,10 +358,10 @@
             disabled={!prompt.trim() || chat.isGenerating}
             onclick={() => void handleSend()}
             class={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+              "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
               prompt.trim() && !chat.isGenerating
                 ? "bg-brand-500 text-white hover:bg-brand-600"
-                : "bg-gray-200 text-gray-400 dark:bg-gray-800",
+                : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
             )}
           >
             {#if chat.isGenerating}

@@ -1,6 +1,7 @@
 import { AccountSettings, SecuritySettings, SettingsCard } from "@/components/admin/settings/account-settings";
 import { PreferencesSettings } from "@/components/admin/settings/preferences-settings";
 import { AdminPageHeader } from "@/components/admin/layout/admin-page-header";
+import { adminConfig } from "@/config/admin.config";
 import { cn } from "@/lib/cn";
 import { useId, useRef, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -65,7 +66,7 @@ export default function AdminSettingsPage() {
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.id)}
               className={cn(
-                "-mb-[2px] shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
+                "-mb-px min-h-11 shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
                 selected
                   ? "border-brand-500 text-brand-600 dark:text-brand-400"
                   : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
@@ -91,13 +92,26 @@ export default function AdminSettingsPage() {
           {activeTab === tab.id && tab.id === "security" && <SecuritySettings />}
           {activeTab === tab.id && tab.id === "preferences" && <PreferencesSettings />}
           {activeTab === tab.id && tab.id === "branding" && (
-            <SettingsCard title="Branding & navigation" description="Panel name, logo letter, sidebar links and login copy.">
+            <SettingsCard title="Branding & navigation" description="Current values (read-only here).">
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                {[
+                  { label: "Panel name", value: adminConfig.brand.name },
+                  { label: "Tagline", value: adminConfig.brand.tagline },
+                  { label: "Logo letter", value: adminConfig.brand.letter },
+                  { label: "Site URL", value: adminConfig.brand.siteUrl },
+                ].map((row) => (
+                  <div key={row.label}>
+                    <dt className="text-xs font-medium tracking-wide text-gray-500 uppercase">{row.label}</dt>
+                    <dd className="mt-1 font-medium break-words text-gray-900 dark:text-white">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Edit{" "}
-                <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">src/config/admin.config.ts</code>{" "}
-                to customize the panel name, logo letter, sidebar links, and login page copy. Colors live in{" "}
-                <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">src/index.css</code> (
-                <code className="text-xs">--color-brand-*</code>).
+                Change these in{" "}
+                <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">src/config/admin.config.ts</code>.
+                Brand colors (<code className="text-xs">--color-brand-*</code>) live in your global CSS
+                (<code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">src/index.css</code> or{" "}
+                <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">src/app/globals.css</code> on Next.js).
               </p>
             </SettingsCard>
           )}

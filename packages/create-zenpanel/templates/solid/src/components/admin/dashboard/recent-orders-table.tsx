@@ -58,7 +58,7 @@ export function RecentOrdersTable(props: { orders: RecentOrder[] }) {
                 </div>
                 <div class="mt-2 flex items-center justify-between gap-2">
                   <StatusBadge status={order.status} />
-                  <span class="font-mono text-xs text-gray-400">{order.id}</span>
+                  <span class="font-mono text-xs text-gray-500">{order.id}</span>
                 </div>
               </li>
             )}

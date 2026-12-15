@@ -8,7 +8,7 @@ const props = withDefaults(
     disableTransitionOnChange?: boolean;
   }>(),
   {
-    defaultTheme: "light",
+    defaultTheme: "system",
     enableSystem: true,
     disableTransitionOnChange: false,
   },

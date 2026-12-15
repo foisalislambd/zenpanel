@@ -14,7 +14,9 @@ const RANGES = [
   { days: 30, label: "30D" },
   { days: 90, label: "90D" },
 ] as const;
-const SERIES_END = new Date(2026, 8, 22);
+// Sample series always ends today so labels never go stale.
+const SERIES_END = new Date();
+SERIES_END.setHours(0, 0, 0, 0);
 
 function seriesFor(source: ChartDataPoint[], days: number): ChartDataPoint[] {
   if (source.length === 0) return [];
@@ -26,8 +28,8 @@ function seriesFor(source: ChartDataPoint[], days: number): ChartDataPoint[] {
     const seed = (date.getDate() * 17 + date.getMonth() * 13) % 97;
     points.push({
       label:
-        days <= 7 && known
-          ? known.label
+        days <= 7
+          ? date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
           : date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       revenue: known?.revenue ?? 3200 + ((seed * 61) % 5400),
       orders: known?.orders ?? 2 + (seed % 8),
@@ -105,10 +107,36 @@ const model = computed(() => {
 const activePoint = computed(() =>
   active.value == null ? null : model.value.points[active.value],
 );
+
+// Keep the tooltip inside the chart container at both edges.
+const tooltipLeft = computed(() =>
+  activePoint.value
+    ? `clamp(4.5rem, ${(activePoint.value.x / WIDTH) * 100}%, calc(100% - 4.5rem))`
+    : "0",
+);
+
+function onChartKeyDown(e: KeyboardEvent) {
+  const count = series.value.length;
+  if (count === 0) return;
+  const current = active.value ?? count - 1;
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    active.value = Math.min(count - 1, current + 1);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    active.value = Math.max(0, current - 1);
+  } else if (e.key === "Home") {
+    e.preventDefault();
+    active.value = 0;
+  } else if (e.key === "End") {
+    e.preventDefault();
+    active.value = count - 1;
+  }
+}
 </script>
 
 <template>
-  <div class="admin-card w-full overflow-hidden">
+  <div class="admin-card w-full min-w-0 overflow-hidden">
     <DashboardSectionHeader title="Revenue">
       <template #trailing>
         <div class="flex rounded-lg bg-gray-100 p-0.5 dark:bg-white/10" role="group" aria-label="Chart range">
@@ -117,10 +145,10 @@ const activePoint = computed(() =>
             :key="range.days"
             type="button"
             :aria-pressed="days === range.days"
-            class="rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+            class="min-h-8 min-w-9 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             :class="
               days === range.days
-                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white'
+                ? 'bg-white text-gray-900 dark:bg-gray-800 dark:text-white'
                 : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
             "
             @click="
@@ -143,10 +171,32 @@ const activePoint = computed(() =>
       </div>
       <div
         v-else
-        class="relative w-full"
+        class="relative w-full min-w-0 overflow-hidden rounded-lg"
         :style="{ aspectRatio: `${WIDTH} / ${HEIGHT}` }"
+        tabindex="0"
+        role="group"
+        :aria-label="`${chartSummary}. Use left and right arrow keys to inspect each day.`"
         @mouseleave="active = null"
+        @keydown="onChartKeyDown"
+        @focus="active = active ?? series.length - 1"
       >
+        <p v-if="activePoint" class="sr-only" aria-live="polite">
+          {{ activePoint.label }}: {{ formatCurrency(activePoint.revenue) }},
+          {{ activePoint.orders }} orders
+        </p>
+        <table class="sr-only">
+          <caption>Revenue by day</caption>
+          <thead>
+            <tr><th scope="col">Day</th><th scope="col">Revenue</th><th scope="col">Orders</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(point, index) in series" :key="point.label + index">
+              <th scope="row">{{ point.label }}</th>
+              <td>{{ formatCurrency(point.revenue) }}</td>
+              <td>{{ point.orders }}</td>
+            </tr>
+          </tbody>
+        </table>
         <svg
           :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
           class="h-full w-full"
@@ -173,7 +223,7 @@ const activePoint = computed(() =>
               :x="PAD.l - 8"
               :y="PAD.t + (1 - tick / model.ceiling) * model.innerH + 4"
               text-anchor="end"
-              class="fill-gray-400 text-[11px] dark:fill-gray-500"
+              class="fill-gray-500 text-[11px] dark:fill-gray-400"
             >
               {{ axisMoney(tick) }}
             </text>
@@ -224,6 +274,7 @@ const activePoint = computed(() =>
               :height="model.innerH"
               fill="transparent"
               @mouseenter="active = index"
+              @click="active = index"
             />
           </g>
         </svg>
@@ -231,7 +282,7 @@ const activePoint = computed(() =>
           v-if="activePoint"
           class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-gray-700 dark:bg-gray-900"
           :style="{
-            left: `${(activePoint.x / WIDTH) * 100}%`,
+            left: tooltipLeft,
             top: `${(activePoint.y / HEIGHT) * 100}%`,
           }"
         >

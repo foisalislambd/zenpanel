@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { ADMIN_PAGE_SIZE, slicePage } from "@/lib/pagination";
 import { compareValues, downloadCsv, nextSort, type SortState } from "@/lib/sort";
 import { Download, Inbox, Search, SearchX, X } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 type StatusFilter = "all" | AdminResourceStatus;
@@ -130,6 +130,15 @@ export function ResourcePage({
     setPage(1);
   }
 
+  // ?new=1 must work same-page too (palette / quick actions), then strip it.
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setEditing("new");
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   function closeEditor() {
     setEditing(null);
     if (searchParams.has("new")) {
@@ -145,15 +154,24 @@ export function ResourcePage({
           ? await onCreate(input)
           : { id: previewId(label.slice(0, 3)), updatedAt: new Date().toISOString(), ...input };
         setItems((prev) => [created, ...prev]);
-        setStatusFilter("all");
-        setPage(1);
-        toast({ title: `${capitalize(label)} created`, description: `“${created.title}” was added.` });
+        clearFilters();
+        toast({
+          title: onCreate ? `${capitalize(label)} created` : `${capitalize(label)} created (preview)`,
+          description: onCreate
+            ? `“${created.title}” was added.`
+            : `“${created.title}” was added locally. Preview only - nothing was saved to a server.`,
+        });
       } else if (editing) {
         const updated = onUpdate
           ? await onUpdate(editing, input)
           : { ...editing, ...input, updatedAt: new Date().toISOString() };
         setItems((prev) => prev.map((i) => (i.id === editing.id ? updated : i)));
-        toast({ title: "Changes saved", description: `“${updated.title}” was updated.` });
+        toast({
+          title: onUpdate ? "Changes saved" : "Changes saved (preview)",
+          description: onUpdate
+            ? `“${updated.title}” was updated.`
+            : `“${updated.title}” was updated locally. Preview only - nothing was saved to a server.`,
+        });
       }
       closeEditor();
     } catch (err) {
@@ -168,7 +186,12 @@ export function ResourcePage({
     try {
       await onDelete?.(target);
       setItems((prev) => prev.filter((i) => i.id !== target.id));
-      toast({ title: `${capitalize(label)} deleted`, description: `“${target.title}” was removed.` });
+      toast({
+        title: onDelete ? `${capitalize(label)} deleted` : `${capitalize(label)} deleted (preview)`,
+        description: onDelete
+          ? `“${target.title}” was removed.`
+          : `“${target.title}” was removed locally. Preview only - nothing was deleted on a server.`,
+      });
     } catch (err) {
       toast({ variant: "error", title: "Could not delete", description: err instanceof Error ? err.message : undefined });
     }
@@ -227,7 +250,7 @@ export function ResourcePage({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-11 pl-10 text-base sm:text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             aria-label={`Search ${plural}`}
           />
           {query && (
@@ -237,7 +260,7 @@ export function ResourcePage({
                 setQuery("");
                 setPage(1);
               }}
-              className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              className="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -505,6 +528,7 @@ function ResourceEditor({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length > 0) {
@@ -542,7 +566,7 @@ function ResourceEditor({
             id={`${formId}-title`}
             data-autofocus
             value={titleValue}
-            onChange={(e) => setTitleValue(e.currentTarget.value)}
+            onChange={(e) => { setTitleValue(e.currentTarget.value); setErrors((f) => ({ ...f, title: undefined })); }}
             aria-invalid={Boolean(errors.title)}
             aria-describedby={fieldDescribedBy(`${formId}-title`, errors.title)}
             aria-required
@@ -575,7 +599,7 @@ function ResourceEditor({
           <input
             id={`${formId}-meta`}
             value={meta}
-            onChange={(e) => setMeta(e.currentTarget.value)}
+            onChange={(e) => { setMeta(e.currentTarget.value); setErrors((f) => ({ ...f, meta: undefined })); }}
             aria-invalid={Boolean(errors.meta)}
             aria-describedby={fieldDescribedBy(`${formId}-meta`, errors.meta, "hint")}
             className={cn(adminInputClass, errors.meta && adminInputErrorClass)}

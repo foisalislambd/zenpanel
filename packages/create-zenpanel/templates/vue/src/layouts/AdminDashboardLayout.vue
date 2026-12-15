@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import AdminGuard from "@/components/admin/auth/AdminGuard.vue";
 import AdminChatPanel from "@/components/admin/chat/AdminChatPanel.vue";
@@ -31,11 +31,20 @@ const sidebarWidth = computed(() =>
     : 0,
 );
 
+// Chat pushes content only at xl+; below that it overlays.
+const xlMq = typeof window === "undefined" ? null : window.matchMedia("(min-width: 1280px)");
+const isXl = ref(xlMq?.matches ?? false);
+const onXlChange = () => {
+  isXl.value = xlMq?.matches ?? false;
+};
+onMounted(() => xlMq?.addEventListener("change", onXlChange));
+onBeforeUnmount(() => xlMq?.removeEventListener("change", onXlChange));
+
 const chatPushLayout = computed(
-  () => chat.isOpen && chat.isDesktop && !isFullBleedPage.value,
+  () => chat.isOpen && isXl.value && !isFullBleedPage.value,
 );
 const chatOverlay = computed(
-  () => chat.isOpen && (isFullBleedPage.value || !chat.isDesktop),
+  () => chat.isOpen && (isFullBleedPage.value || !isXl.value),
 );
 </script>
 
@@ -69,7 +78,7 @@ const chatOverlay = computed(
             <div
               :class="
                 cn(
-                  'w-full',
+                  'mx-auto w-full max-w-[1600px]',
                   isFullBleedPage
                     ? 'flex h-full min-h-0 flex-col px-0'
                     : 'px-3 py-4 sm:px-4 sm:py-5',

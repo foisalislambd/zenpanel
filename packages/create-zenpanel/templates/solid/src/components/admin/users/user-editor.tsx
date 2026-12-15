@@ -10,6 +10,8 @@ export type UserInput = Pick<PortalUserRow, "name" | "email" | "country" | "phon
 
 type Props = {
   user: PortalUserRow | null;
+  /** No API wired: say so instead of promising an invitation email. */
+  preview?: boolean;
   existingEmails: string[];
   onCancel: () => void;
   onSave: (input: UserInput) => Promise<void>;
@@ -31,6 +33,7 @@ export function UserEditor(props: Props) {
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (saving()) return;
     const next = validateUser({ name: name(), email: email(), phone: phone() }, props.existingEmails);
     setErrors(next);
     const first = firstError(["name", "email", "phone"] as const, next);
@@ -59,7 +62,9 @@ export function UserEditor(props: Props) {
       description={
         props.user
           ? "Update profile details and account status."
-          : "They'll receive an email invitation to set a password."
+          : props.preview
+            ? "Preview only — no invitation email is sent until you connect your API."
+            : "They'll receive an email invitation to set a password."
       }
       onClose={props.onCancel}
       footer={
@@ -68,7 +73,7 @@ export function UserEditor(props: Props) {
             Cancel
           </button>
           <button type="submit" form={id} disabled={saving()} class="admin-btn admin-btn-primary">
-            {saving() ? "Saving…" : props.user ? "Save changes" : "Send invite"}
+            {saving() ? "Saving…" : props.user ? "Save changes" : props.preview ? "Add user" : "Send invite"}
           </button>
         </>
       }
@@ -78,7 +83,7 @@ export function UserEditor(props: Props) {
           <input
             id={`${id}-name`}
             value={name()}
-            onInput={(e) => setName(e.currentTarget.value)}
+            onInput={(e) => { setName(e.currentTarget.value); setErrors((p) => ({ ...p, name: undefined })); }}
             data-autofocus
             autocomplete="off"
             aria-invalid={Boolean(errors().name)}
@@ -90,7 +95,7 @@ export function UserEditor(props: Props) {
           <input
             id={`${id}-email`}
             value={email()}
-            onInput={(e) => setEmail(e.currentTarget.value)}
+            onInput={(e) => { setEmail(e.currentTarget.value); setErrors((p) => ({ ...p, email: undefined })); }}
             type="email"
             autocomplete="off"
             placeholder="name@example.com"
@@ -111,7 +116,7 @@ export function UserEditor(props: Props) {
           <input
             id={`${id}-phone`}
             value={phone()}
-            onInput={(e) => setPhone(e.currentTarget.value)}
+            onInput={(e) => { setPhone(e.currentTarget.value); setErrors((p) => ({ ...p, phone: undefined })); }}
             type="tel"
             placeholder="+1 555 000 0000"
             aria-invalid={Boolean(errors().phone)}

@@ -33,7 +33,7 @@ const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' } as const;
         "
       >
         <div
-          class="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]"
+          class="admin-overlay absolute inset-0 bg-gray-950/50"
           aria-hidden="true"
           (click)="closed.emit()"
         ></div>
@@ -67,7 +67,7 @@ const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' } as const;
             </div>
             <button
               type="button"
-              class="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
+              class="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/10 dark:hover:text-gray-200"
               aria-label="Close"
               (click)="closed.emit()"
             >

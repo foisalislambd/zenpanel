@@ -49,15 +49,15 @@ export function createTheme(options?: {
   enableSystem?: boolean;
   disableTransitionOnChange?: boolean;
 }) {
-  const defaultTheme = options?.defaultTheme ?? "light";
+  const defaultTheme = options?.defaultTheme ?? "system";
   const enableSystem = options?.enableSystem ?? true;
   const disableTransition = options?.disableTransitionOnChange ?? false;
 
-  let theme = $state<Theme>(defaultTheme);
-  let systemTheme = $state<ResolvedTheme>("light");
+  // Synchronous init (matching the pre-paint script in index.html) avoids a flash.
+  let theme = $state<Theme>(readStoredTheme(defaultTheme));
+  let systemTheme = $state<ResolvedTheme>(getSystemTheme());
 
   $effect(() => {
-    theme = readStoredTheme(defaultTheme);
     systemTheme = getSystemTheme();
 
     if (!enableSystem) return;

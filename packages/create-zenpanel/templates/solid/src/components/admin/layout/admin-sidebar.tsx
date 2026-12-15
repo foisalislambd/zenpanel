@@ -5,9 +5,10 @@ import {
   useAdminSidebar,
 } from "@/context/admin-sidebar-context";
 import { isAdminNavActive, isExternalUrl } from "@/lib/admin-nav";
+import { activateDialog } from "@/lib/dialog";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-solid";
 import { A, useLocation } from "@solidjs/router";
-import { createEffect, createMemo, For, Show } from "solid-js";
+import { createEffect, createMemo, For, onCleanup, Show } from "solid-js";
 
 export function AdminSidebar() {
   const location = useLocation();
@@ -39,6 +40,21 @@ export function AdminSidebar() {
 
   return (
     <aside
+      id="admin-sidebar"
+      ref={(el) => {
+        // Mobile drawer is modal: trap focus, Escape closes (topmost only),
+        // focus returns to the header toggle on close.
+        createEffect(() => {
+          if (isMobileOpen() && !isDesktop()) {
+            const release = activateDialog(
+              el,
+              closeMobileSidebar,
+              el.querySelector<HTMLElement>("[data-drawer-close]"),
+            );
+            onCleanup(release);
+          }
+        });
+      }}
       style={{
         width: isDesktop() ? `${desktopWidth()}px` : `${Math.min(320, SIDEBAR_WIDTH_EXPANDED)}px`,
       }}
@@ -53,6 +69,7 @@ export function AdminSidebar() {
         <A
           href="/admin"
           onClick={closeMobileSidebar}
+          aria-label={!showLabels() ? `${brand.name} dashboard` : undefined}
           class={`flex min-w-0 flex-1 items-center gap-2 ${!showLabels() ? "justify-center" : ""}`}
         >
           <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">
@@ -69,8 +86,9 @@ export function AdminSidebar() {
         <Show when={!isDesktop()}>
           <button
             type="button"
+            data-drawer-close
             onClick={closeMobileSidebar}
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
             aria-label="Close menu"
           >
             <X class="h-5 w-5" aria-hidden />
@@ -102,10 +120,11 @@ export function AdminSidebar() {
                       href={item.href}
                       onClick={closeMobileSidebar}
                       title={!showLabels() ? item.name : undefined}
+                      aria-label={!showLabels() ? item.name : undefined}
                       aria-current={active() ? "page" : undefined}
-                      class={`group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                      class={`group relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
                         active()
-                          ? "bg-brand-500 text-white shadow-sm shadow-brand-500/20"
+                          ? "bg-brand-500 text-white"
                           : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/8"
                       } ${!showLabels() ? "justify-center px-0" : ""}`}
                     >
@@ -138,6 +157,7 @@ export function AdminSidebar() {
               onClick={closeMobileSidebar}
               class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 ${!showLabels() ? "justify-center" : ""}`}
               title={!showLabels() ? "View site" : undefined}
+              aria-label={!showLabels() ? "View site" : undefined}
             >
               <ExternalLink class="h-5 w-5 shrink-0" aria-hidden />
               <Show when={showLabels()}>
@@ -152,6 +172,7 @@ export function AdminSidebar() {
             rel="noreferrer"
             class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 ${!showLabels() ? "justify-center" : ""}`}
             title={!showLabels() ? "View site" : undefined}
+            aria-label={!showLabels() ? "View site" : undefined}
           >
             <ExternalLink class="h-5 w-5 shrink-0" aria-hidden />
             <Show when={showLabels()}>

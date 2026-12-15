@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Foisalislambd/zenpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/Foisalislambd/zenpanel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-brightgreen.svg)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-20.19%2B%20%7C%7C%2022.12%2B-brightgreen.svg)](https://nodejs.org)
 [![Live demo](https://img.shields.io/badge/demo-zenpanel.foisal.org-2088FF?logo=github)](https://zenpanel.foisal.org/)
 
 **Open-source admin UI shell** - same polished dashboard across every major web framework.
@@ -69,7 +69,7 @@ npm create zenpanel@latest
 
 ## Quick start
 
-**Requirements:** Node.js **20+** (Astro needs **22.12+**)
+**Requirements:** Node.js **^20.19.0 || >=22.12.0**
 
 ### 1. Create a project
 
@@ -123,6 +123,8 @@ cd your-existing-app
 npm create zenpanel@latest
 # or
 npx create-zenpanel@latest --install
+# or install into another directory:
+npx create-zenpanel@latest --install ./your-existing-app --framework react
 ```
 
 More flags: [CLI reference](./docs/cli.md)
@@ -142,7 +144,6 @@ More flags: [CLI reference](./docs/cli.md)
 | **HTML** | Plain HTML/CSS/JS · Tailwind CLI | `5173` |
 | **Astro** | Astro 7 · Tailwind | `4321` |
 | **Angular** | Angular 22 · Tailwind | `4200` |
-| **Remix** | - | Coming soon |
 
 Full comparison: [Frameworks guide](./docs/frameworks.md)
 
@@ -205,6 +206,7 @@ Details: [Customization](./docs/customization.md) · [Theming](./docs/theming.md
 ```text
 zenpanel/
 ├── packages/
+│   ├── zenpanel/                 # signpost package (points to create-zenpanel)
 │   └── create-zenpanel/          # npm create zenpanel CLI
 │       ├── src/                  # CLI source
 │       └── templates/
@@ -217,6 +219,7 @@ zenpanel/
 │           ├── html/             # Plain HTML + Tailwind CLI
 │           ├── astro/            # Astro 7
 │           └── angular/          # Angular 22
+├── scripts/                      # template runner, CLI smoke + tarball checks
 ├── demo/                         # Live admin demo (GitHub Pages)
 ├── docs/                         # Guides + screenshots
 └── README.md

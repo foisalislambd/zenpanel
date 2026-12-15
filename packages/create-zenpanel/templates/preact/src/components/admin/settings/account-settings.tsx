@@ -63,7 +63,7 @@ export function AccountSettings() {
       return;
     }
     updateProfile({ username: username.trim(), email: email.trim() });
-    toast({ title: "Profile updated", description: "Your account details were saved." });
+    toast({ title: "Profile updated (preview)", description: "Saved in this browser session only. Preview only - nothing was sent to a server." });
   }
 
   return (
@@ -97,7 +97,7 @@ export function AccountSettings() {
             <input
               id="settings-username"
               value={username}
-              onChange={(e) => setUsername(e.currentTarget.value)}
+              onChange={(e) => { setUsername(e.currentTarget.value); setErrors((f) => ({ ...f, username: undefined })); }}
               autoComplete="username"
               aria-invalid={Boolean(errors.username)}
               aria-describedby={fieldDescribedBy("settings-username", errors.username)}
@@ -109,7 +109,7 @@ export function AccountSettings() {
               id="settings-email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.currentTarget.value)}
+              onChange={(e) => { setEmail(e.currentTarget.value); setErrors((f) => ({ ...f, email: undefined })); }}
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={fieldDescribedBy("settings-email", errors.email)}
@@ -160,7 +160,7 @@ export function SecuritySettings() {
     setCurrent("");
     setNext("");
     setConfirm("");
-    toast({ title: "Password updated", description: "Use your new password next time you sign in." });
+    toast({ variant: "info", title: "Password not changed (preview)", description: "Preview only - connect your API to change passwords. Nothing was saved." });
   }
 
   const field = (key: "current" | "next" | "confirm", label: string, value: string, set: (v: string) => void, hint?: string) => (
@@ -169,7 +169,7 @@ export function SecuritySettings() {
         id={`security-${key}`}
         type={(show ? "text" : "password") as "text"}
         value={value}
-        onChange={(e) => set(e.currentTarget.value)}
+        onChange={(e) => { set(e.currentTarget.value); setErrors((f) => ({ ...f, [key]: undefined })); }}
         autoComplete={key === "current" ? "current-password" : "new-password"}
         aria-invalid={Boolean(errors[key])}
         aria-describedby={fieldDescribedBy(`security-${key}`, errors[key], hint)}
@@ -197,7 +197,7 @@ export function SecuritySettings() {
       <button
         type="button"
         onClick={() => setShow((v) => !v)}
-        className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
       >
         {show ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
         {show ? "Hide passwords" : "Show passwords"}

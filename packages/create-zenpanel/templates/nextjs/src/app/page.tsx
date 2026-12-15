@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 py-16">
+    <main className="admin-home flex min-h-dvh flex-col items-center justify-center bg-[#f7f8fb] px-6 py-16 dark:bg-gray-950">
       <div className="mx-auto max-w-lg text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-xl font-bold text-white">
           {adminConfig.brand.letter}

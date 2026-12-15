@@ -1,6 +1,6 @@
 /** Settings with URL-synced tabs (`?tab=security`), arrow-key navigation and validated forms. */
-import { getAdmin, updateProfile } from "./auth.js";
-import { CONFIG_FILE, STYLES_FILE } from "./config.js";
+import { getAdmin, requireAuth, updateProfile } from "./auth.js";
+import { CONFIG_FILE, STYLES_FILE, adminConfig, adminNavItems } from "./config.js";
 import { validateAccount, validatePassword } from "./lib/admin-forms.js";
 import { nextTabIndex } from "./lib/dialog.js";
 import {
@@ -11,7 +11,7 @@ import {
   writeNotificationPrefs,
 } from "./lib/preferences.js";
 import { getThemePreference, setThemePreference } from "./theme.js";
-import { applyFieldErrors, formField, inputClass, toast } from "./ui.js";
+import { applyFieldErrors, clearErrorsOnInput, formField, inputClass, toast } from "./ui.js";
 import { escapeHtml, icon, navSectionFor, pageHeader, refreshIcons } from "./utils.js";
 
 function card({ title, description, body, footer = "", form = false }) {
@@ -29,7 +29,7 @@ function card({ title, description, body, footer = "", form = false }) {
     </${tag}>`;
 }
 
-function accountPanel(panel) {
+function accountPanel(panel, options = {}) {
   const admin = getAdmin() ?? {};
   const input = (key, attrs) => `<input id="settings-${key}" ${attrs} class="${inputClass}" />`;
   panel.innerHTML = `<div class="space-y-6">${card({
@@ -59,6 +59,7 @@ function accountPanel(panel) {
     buttons.forEach((b) => (b.disabled = !dirty));
   };
   form.addEventListener("input", sync);
+  clearErrorsOnInput(form);
   form.querySelector("[data-reset]").addEventListener("click", () => {
     const a = getAdmin() ?? {};
     u.value = a.username ?? "";
@@ -71,7 +72,11 @@ function accountPanel(panel) {
     const errors = validateAccount(u.value, m.value);
     if (!applyFieldErrors(form, "settings", errors, ["username", "email"])) return;
     updateProfile({ username: u.value.trim(), email: m.value.trim() });
-    toast({ title: "Profile updated", description: "Your account details were saved." });
+    options.onProfileChange?.();
+    toast({
+      title: "Profile updated",
+      description: "Saved for this preview session. Connect your API to persist it.",
+    });
     sync();
   });
 }
@@ -112,22 +117,28 @@ function securityPanel(panel) {
     form.querySelectorAll('input[id^="security-"]').forEach((i) => (i.type = show ? "text" : "password"));
     refreshIcons();
   };
+  toggle.setAttribute("aria-pressed", "false");
   toggle.addEventListener("click", () => {
     show = !show;
+    toggle.setAttribute("aria-pressed", String(show));
     paintToggle();
   });
   paintToggle();
+  clearErrorsOnInput(form);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const v = (k) => form.querySelector(`#security-${k}`).value;
     const errors = validatePassword(v("current"), v("next"), v("confirm"));
     if (!applyFieldErrors(form, "security", errors, ["current", "next", "confirm"])) return;
     form.reset();
-    toast({ title: "Password updated", description: "Use your new password next time you sign in." });
+    toast({
+      title: "Password form validated",
+      description: "Preview only — no password was changed. Connect your API to update it for real.",
+    });
   });
 }
 
-function preferencesPanel(panel, onThemeChange) {
+function preferencesPanel(panel, options = {}) {
   const themes = [
     ["light", "Light", "sun"],
     ["dark", "Dark", "moon"],
@@ -144,7 +155,7 @@ function preferencesPanel(panel, onThemeChange) {
           ${themes
             .map(
               ([value, label, iconName]) => `
-            <button type="button" role="radio" data-theme="${value}" aria-checked="${current === value}"
+            <button type="button" role="radio" data-theme="${value}" aria-checked="${current === value}" tabindex="${current === value ? "0" : "-1"}"
               class="flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition-colors ${
                 current === value
                   ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
@@ -177,7 +188,7 @@ function preferencesPanel(panel, onThemeChange) {
     const theme = e.target.closest("[data-theme]");
     if (theme) {
       setThemePreference(theme.dataset.theme);
-      onThemeChange?.();
+      options.onThemeChange?.();
       paint();
       panel.querySelector(`[data-theme="${theme.dataset.theme}"]`)?.focus();
       return;
@@ -192,28 +203,61 @@ function preferencesPanel(panel, onThemeChange) {
       toast({ variant: "info", title: `${item.label} ${prefs[id] ? "on" : "off"}`, duration: 2500 });
     }
   });
+  panel.addEventListener("keydown", (e) => {
+    const radio = e.target.closest?.("[data-theme]");
+    if (!radio) return;
+    const values = themes.map(([v]) => v);
+    const index = values.indexOf(radio.dataset.theme);
+    let next = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (index + 1) % values.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (index - 1 + values.length) % values.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = values.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    setThemePreference(values[next]);
+    options.onThemeChange?.();
+    paint();
+    panel.querySelector(`[data-theme="${values[next]}"]`)?.focus();
+  });
   paint();
 }
 
 function brandingPanel(panel) {
+  const { brand } = adminConfig;
+  const row = (label, value) =>
+    `<div class="flex items-start justify-between gap-4 py-2.5"><dt class="text-sm text-gray-500 dark:text-gray-400">${escapeHtml(label)}</dt><dd class="min-w-0 text-right text-sm font-medium break-words text-gray-900 dark:text-white">${escapeHtml(value)}</dd></div>`;
   panel.innerHTML = card({
     title: "Branding & navigation",
-    description: "Panel name, logo letter, sidebar links and login copy.",
-    body: `<p class="text-sm text-gray-600 dark:text-gray-300">
-      Edit <code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">${escapeHtml(CONFIG_FILE)}</code>
-      to customize the panel name, logo letter, sidebar links, and login page copy. Colors live in
-      <code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">${escapeHtml(STYLES_FILE)}</code>
-      (<code class="text-xs">--color-brand-*</code>).
-    </p>`,
+    description: "Current values from your config file.",
+    body: `
+      <dl class="divide-y divide-gray-100 dark:divide-gray-800">
+        ${row("Panel name", brand.name)}
+        ${row("Tagline", brand.tagline)}
+        ${row("Logo letter", brand.letter)}
+        ${row("Site URL", brand.siteUrl)}
+        ${row("Sidebar links", String(adminNavItems.length))}
+        ${row("Login description", brand.loginDescription)}
+      </dl>
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        Edit <code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">${escapeHtml(CONFIG_FILE)}</code>
+        to change these values. Colors live in
+        <code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-white/10">${escapeHtml(STYLES_FILE)}</code>
+        (<code class="text-xs">--color-brand-*</code>).
+      </p>`,
   });
 }
 
 /**
  * @param {HTMLElement} root
- * @param {{ onThemeChange?: () => void }} [options]
+ * @param {{ onThemeChange?: () => void, onProfileChange?: () => void }} [options]
  */
 export function renderSettingsPage(root, options = {}) {
   if (!root) return;
+  if (!getAdmin()) {
+    requireAuth();
+    return;
+  }
   const renderers = { account: accountPanel, security: securityPanel, preferences: preferencesPanel, branding: brandingPanel };
   const params = new URLSearchParams(window.location.search);
   let active = parseSettingsTab(params.get("tab"));
@@ -252,7 +296,7 @@ export function renderSettingsPage(root, options = {}) {
           : "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
       }`;
       panel.hidden = !on;
-      if (on) renderers[t.id](panel, options.onThemeChange);
+      if (on) renderers[t.id](panel, options);
       else panel.innerHTML = "";
     });
     refreshIcons();

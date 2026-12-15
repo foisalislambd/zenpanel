@@ -53,7 +53,7 @@ export function RecentUsersTable({
                   </div>
                   <ProviderBadge provider={user.authProvider} />
                 </div>
-                <p className="mt-1.5 text-xs text-gray-400">
+                <p className="mt-1.5 text-xs text-gray-500">
                   {new Date(user.createdAt).toLocaleDateString()}
                 </p>
               </li>

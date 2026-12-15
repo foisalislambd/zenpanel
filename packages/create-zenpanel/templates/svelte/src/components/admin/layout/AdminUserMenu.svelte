@@ -23,15 +23,20 @@
 
   $effect(() => {
     if (!open || !menuRef) return;
+    let cancelled = false;
     let release: (() => void) | null = null;
     const el = menuRef;
     void tick().then(() => {
+      if (cancelled || !el.isConnected) return;
       release = activateMenu(el, (restoreFocus) => {
         open = false;
         if (restoreFocus) triggerRef?.focus();
       });
     });
-    return () => release?.();
+    return () => {
+      cancelled = true;
+      release?.();
+    };
   });
 
   function handleLogout() {
@@ -49,7 +54,7 @@
     bind:this={triggerRef}
     type="button"
     onclick={() => (open = !open)}
-    class="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white pr-2 pl-1 text-sm font-medium transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-white/5"
+    class="flex h-10 min-w-10 items-center gap-2 rounded-lg border border-gray-200 bg-white pr-2 pl-1 text-sm font-medium transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-white/5"
     aria-expanded={open}
     aria-haspopup="menu"
     aria-controls={open ? menuId : undefined}
@@ -59,7 +64,7 @@
       {auth.admin?.username?.charAt(0)?.toUpperCase() ?? "A"}
     </span>
     <span class="hidden min-w-0 text-left md:block">
-      <span class="block truncate text-sm font-medium text-gray-900 dark:text-white">{auth.admin?.username ?? "admin"}</span>
+      <span class="block max-w-28 truncate text-sm font-medium text-gray-900 dark:text-white">{auth.admin?.username ?? "admin"}</span>
     </span>
     <ChevronDown
       class="hidden h-4 w-4 shrink-0 text-gray-500 transition md:block {open ? 'rotate-180' : ''}"

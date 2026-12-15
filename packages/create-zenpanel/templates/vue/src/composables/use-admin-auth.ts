@@ -14,13 +14,36 @@ export type AdminAuthContext = {
 
 export const AdminAuthKey: InjectionKey<AdminAuthContext> = Symbol("admin-auth");
 
+function isPublicAdmin(value: unknown): value is PublicAdmin {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" && v.id !== "" &&
+    typeof v.username === "string" && v.username !== "" &&
+    typeof v.email === "string" && v.email !== "" &&
+    typeof v.role === "string" && v.role !== "" &&
+    (typeof v.lastLoginAt === "string" || v.lastLoginAt === null) &&
+    typeof v.createdAt === "string"
+  );
+}
+
 function readStoredAdmin(): PublicAdmin | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as PublicAdmin;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPublicAdmin(parsed)) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     return null;
   }
 }

@@ -32,6 +32,11 @@ const props = defineProps<{
 
 const providers = computed(() => Object.entries(props.usersByProvider) as [string, number][]);
 
+function providerPercent(count: number) {
+  if (props.totalUsers <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((count / props.totalUsers) * 100)));
+}
+
 const providerColors: Record<string, string> = {
   email: "bg-brand-500",
   google: "bg-orange-500",
@@ -48,9 +53,9 @@ const providerColors: Record<string, string> = {
         <li v-for="link in quickLinks" :key="link.href">
           <RouterLink
             :to="link.href"
-            class="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
+            class="flex min-h-10 items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
           >
-            <component :is="link.icon" class="h-4 w-4 shrink-0 text-gray-400" />
+            <component :is="link.icon" class="h-4 w-4 shrink-0 text-gray-500" />
             <span class="min-w-0 flex-1">{{ link.name }}</span>
             <ChevronRight class="h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600" />
           </RouterLink>
@@ -66,8 +71,8 @@ const providerColors: Record<string, string> = {
             <span class="capitalize text-gray-600 dark:text-gray-400">{{ provider }}</span>
             <span class="font-medium tabular-nums text-gray-900 dark:text-white">
               {{ count.toLocaleString() }}
-              <span class="ml-1 text-xs font-normal text-gray-400">
-                {{ totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0 }}%
+              <span class="ml-1 text-xs font-normal text-gray-500">
+                {{ providerPercent(count) }}%
               </span>
             </span>
           </div>
@@ -75,7 +80,7 @@ const providerColors: Record<string, string> = {
             <div
               :class="['h-full rounded-full', providerColors[provider] ?? 'bg-gray-400']"
               :style="{
-                width: `${totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0}%`,
+                width: `${providerPercent(count)}%`,
               }"
             />
           </div>

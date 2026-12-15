@@ -1,6 +1,7 @@
 <script lang="ts">
   import DashboardSectionHeader from "@/components/admin/dashboard/DashboardSectionHeader.svelte";
   import type { PortalUserRow } from "@/lib/admin-api";
+  import { formatDate } from "@/lib/format";
 
   type Props = {
     users: PortalUserRow[];
@@ -39,8 +40,8 @@
             </div>
             {@render providerBadge(user.authProvider)}
           </div>
-          <p class="mt-1.5 text-xs text-gray-400">
-            {new Date(user.createdAt).toLocaleDateString()}
+          <p class="mt-1.5 text-xs text-gray-500">
+            {formatDate(user.createdAt)}
           </p>
         </li>
       {/each}
@@ -68,7 +69,7 @@
                 {@render providerBadge(user.authProvider)}
               </td>
               <td class="px-5 py-3 whitespace-nowrap text-gray-500">
-                {new Date(user.createdAt).toLocaleDateString()}
+                {formatDate(user.createdAt)}
               </td>
             </tr>
           {/each}

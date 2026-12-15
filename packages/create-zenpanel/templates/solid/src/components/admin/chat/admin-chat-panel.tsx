@@ -8,6 +8,7 @@ import {
 import { adminConfig } from "@/config/admin.config";
 import { previewSendAdminChatMessage } from "@/lib/admin-api";
 import { cn } from "@/lib/cn";
+import { activateDialog, hasOpenDialog } from "@/lib/dialog";
 import {
   ArrowRight,
   Bot,
@@ -30,10 +31,10 @@ function MessageBubble(props: { message: AdminChatMessage }) {
     >
       <div
         class={cn(
-          "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm",
+          "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm",
           isUser()
-            ? "bg-brand-500 text-white shadow-brand-500/20"
-            : "border border-gray-200/80 bg-white text-gray-800 shadow-gray-200/40 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:shadow-none",
+            ? "bg-brand-500 text-white"
+            : "border border-gray-200/80 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100",
         )}
       >
         <Show when={!isUser()}>
@@ -98,8 +99,24 @@ export function AdminChatPanel(props: Props) {
   createEffect(() => {
     messages();
     isGenerating();
-    endRef?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" });
   });
+
+  const overlayMode = () => Boolean(props.overlay) || !isDesktop();
+
+  createEffect(() => {
+    if (isOpen()) queueMicrotask(() => textareaRef?.focus());
+  });
+
+  function handleClose() {
+    closePanel();
+    queueMicrotask(() =>
+      document
+        .querySelector<HTMLElement>('[aria-label="Open AI assistant"]')
+        ?.focus({ preventScroll: true }),
+    );
+  }
 
   createEffect(() => {
     prompt();
@@ -110,11 +127,11 @@ export function AdminChatPanel(props: Props) {
   });
 
   createEffect(() => {
-    if (!isOpen()) return;
+    if (!isOpen() || overlayMode()) return; // overlay: activateDialog trap owns Escape
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        closePanel();
+      if (e.key === "Escape" && !hasOpenDialog()) {
+        handleClose();
       }
     }
 
@@ -180,6 +197,7 @@ export function AdminChatPanel(props: Props) {
   }
 
   function handleKeyDown(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229) return; // IME composition
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void handleSend();
@@ -227,28 +245,39 @@ export function AdminChatPanel(props: Props) {
 
   return (
     <Show when={isOpen()}>
-      <Show when={!isDesktop()}>
-        <button
-          type="button"
-          class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+      <Show when={overlayMode()}>
+        <div
+          class="fixed inset-0 z-[55] bg-black/40"
+          aria-hidden="true"
           onClick={closePanel}
-          aria-label="Close chat"
         />
       </Show>
 
       <aside
+        ref={(el) => {
+          // Overlay (below xl, or full-bleed pages) is a modal dialog: trap
+          // focus, Escape closes topmost-only, focus returns to the toggle.
+          // Push layout at xl+ is a non-modal complementary panel.
+          createEffect(() => {
+            if (overlayMode()) {
+              const release = activateDialog(el, closePanel);
+              onCleanup(release);
+            }
+          });
+        }}
         class={cn(
           "admin-chat-panel admin-content-editor-panel flex flex-col",
-          props.overlay || !isDesktop()
-            ? "fixed top-0 right-0 z-50 h-dvh shadow-2xl"
+          overlayMode()
+            ? "fixed top-0 right-0 z-[56] h-dvh shadow-2xl"
             : "h-full shrink-0",
         )}
         style={{
-          width: isDesktop() && !props.overlay ? `${CHAT_PANEL_WIDTH}px` : "min(100vw, 400px)",
+          width: overlayMode() ? "min(100vw, 400px)" : `${CHAT_PANEL_WIDTH}px`,
         }}
-        role={props.overlay || !isDesktop() ? "dialog" : undefined}
-        aria-modal={props.overlay || !isDesktop() ? true : undefined}
+        role={overlayMode() ? "dialog" : "complementary"}
+        aria-modal={overlayMode() ? true : undefined}
         aria-label="AI assistant panel"
+        tabindex="-1"
       >
         <div class="admin-content-editor-panel-header shrink-0">
           <div class="flex min-w-0 items-center gap-2.5">
@@ -278,7 +307,7 @@ export function AdminChatPanel(props: Props) {
             </Show>
             <button
               type="button"
-              onClick={closePanel}
+              onClick={handleClose}
               class="admin-content-editor-panel-close"
               title="Close panel"
               aria-label="Close panel"
@@ -359,13 +388,14 @@ export function AdminChatPanel(props: Props) {
           <div class="rounded-xl border border-gray-200 bg-gray-50 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-900">
             <textarea
               ref={textareaRef}
+              data-autofocus
               value={prompt()}
               onInput={(e) => setPrompt(e.currentTarget.value)}
               onKeyDown={handleKeyDown}
               rows={1}
               disabled={isGenerating()}
               placeholder="Ask anything or describe what you need…"
-              class="w-full resize-none bg-transparent px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 dark:text-white"
+              class="w-full resize-none bg-transparent px-3.5 py-3 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none disabled:opacity-60 dark:text-white"
               aria-label="Chat message"
             />
             <div class="flex items-center justify-end px-2 pb-2">
@@ -374,7 +404,7 @@ export function AdminChatPanel(props: Props) {
                 disabled={!prompt().trim() || isGenerating()}
                 onClick={() => void handleSend()}
                 class={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                   prompt().trim() && !isGenerating()
                     ? "bg-brand-500 text-white hover:bg-brand-600"
                     : "bg-gray-200 text-gray-400 dark:bg-gray-800",

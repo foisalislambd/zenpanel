@@ -1,5 +1,6 @@
 import { DEMO_PASSWORD, DEMO_USERNAME, adminConfig } from "./config.js";
-import { login, requireGuest } from "./auth.js";
+import { login, requireGuest, safeNextPath } from "./auth.js";
+import { withBase } from "./config.js";
 import { initTheme, toggleTheme, getTheme } from "./theme.js";
 import { escapeHtml, refreshIcons } from "./utils.js";
 import { firstError, validateLogin } from "./lib/admin-forms.js";
@@ -43,9 +44,7 @@ if (!requireGuest()) {
       .join("");
   }
 
-  // Preview only. Do not prefill username or password in production.
-  if (usernameInput) usernameInput.value = DEMO_USERNAME;
-  if (passwordInput) passwordInput.value = DEMO_PASSWORD;
+  // Never prefill credentials. The demo hint under the form shows them.
 
   let showPassword = false;
 
@@ -89,7 +88,8 @@ if (!requireGuest()) {
       "aria-label",
       showPassword ? "Hide password" : "Show password",
     );
-    togglePasswordBtn.innerHTML = `<i data-lucide="${showPassword ? "eye-off" : "eye"}" class="h-4 w-4"></i>`;
+    togglePasswordBtn.setAttribute("aria-pressed", String(showPassword));
+    togglePasswordBtn.innerHTML = `<i data-lucide="${showPassword ? "eye-off" : "eye"}" class="h-5 w-5"></i>`;
     refreshIcons();
   }
 
@@ -103,8 +103,18 @@ if (!requireGuest()) {
     syncPasswordToggle();
   });
 
+  // Clear a field's error as soon as the user edits it.
+  for (const input of [usernameInput, passwordInput]) {
+    input?.addEventListener("input", () => {
+      setFieldError(input, undefined);
+      if (errorEl) errorEl.hidden = true;
+    });
+  }
+
+  let submitting = false;
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (errorEl) errorEl.hidden = true;
 
     const username = usernameInput?.value.trim() ?? "";
@@ -118,7 +128,7 @@ if (!requireGuest()) {
       return;
     }
 
-    if (password !== DEMO_PASSWORD) {
+    if (username !== DEMO_USERNAME || password !== DEMO_PASSWORD) {
       if (errorEl) {
         errorEl.textContent =
           "Invalid credentials. Use admin / admin for the preview.";
@@ -127,13 +137,15 @@ if (!requireGuest()) {
       return;
     }
 
+    submitting = true;
     if (submitBtn) {
       submitBtn.disabled = true;
+      submitBtn.setAttribute("aria-busy", "true");
       submitBtn.textContent = "Signing in…";
     }
 
     login(username);
-    window.location.replace("/admin");
+    window.location.replace(safeNextPath() ?? withBase("/admin"));
   });
 
   syncThemeButton();

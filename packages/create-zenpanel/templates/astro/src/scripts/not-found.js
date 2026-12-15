@@ -1,5 +1,6 @@
 /** 404 page. Inside /admin (signed in) it renders within the dashboard shell. */
 import { getAdmin } from "./auth.js";
+import { withBase } from "./config.js";
 import { initTheme } from "./theme.js";
 import { escapeHtml, icon, refreshIcons } from "./utils.js";
 import { setDocumentTitle } from "./lib/preferences.js";
@@ -17,7 +18,7 @@ function body(inAdmin) {
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
         <button type="button" data-back class="admin-btn admin-btn-secondary">${icon("arrow-left", "h-4 w-4")} Go back</button>
-        <a href="${inAdmin ? "/admin" : "/"}" class="admin-btn admin-btn-primary">${icon("layout-dashboard", "h-4 w-4")} ${inAdmin ? "Back to dashboard" : "Back to home"}</a>
+        <a href="${inAdmin ? withBase("/admin") : withBase("/")}" class="admin-btn admin-btn-primary">${icon("layout-dashboard", "h-4 w-4")} ${inAdmin ? "Back to dashboard" : "Back to home"}</a>
       </div>
     </div>`;
 }
@@ -31,9 +32,10 @@ export async function renderNotFound(options = {}) {
   initTheme();
   const content = document.getElementById("page-content");
   if (!content) return;
-  const inAdmin = window.location.pathname.startsWith("/admin") && Boolean(getAdmin());
+  const inAdmin =
+    window.location.pathname.startsWith(withBase("/admin")) && Boolean(getAdmin());
   if (inAdmin && options.mountAdminLayout) {
-    options.mountAdminLayout({ title: "Page not found" });
+    if (!options.mountAdminLayout({ title: "Page not found" })) return;
     content.innerHTML = `<div class="admin-content admin-card px-6 py-16 sm:py-24">${body(true)}</div>`;
   } else {
     content.hidden = false;

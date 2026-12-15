@@ -7,7 +7,7 @@ import {
 import { isAdminNavActive, isExternalUrl } from "@/lib/admin-nav";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 function groupNavItems(items: AdminNavItem[]) {
   const groups: { section: string; items: AdminNavItem[] }[] = [];
@@ -36,6 +36,43 @@ export function AdminSidebar() {
     closeMobileSidebar();
   }, [pathname, closeMobileSidebar]);
 
+  const asideRef = useRef<HTMLElement>(null);
+  const mobileOpen = !isDesktop && isMobileOpen;
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const aside = asideRef.current;
+    if (!aside) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      [...aside.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])',
+      )].filter((n) => n.offsetParent !== null);
+    focusables()[0]?.focus();
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Tab") return;
+      const nodes = focusables();
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (!aside!.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      previouslyFocused?.focus?.();
+    };
+  }, [mobileOpen]);
+
   const showLabels = !isDesktop || isExpanded || isMobileOpen;
   const desktopWidth = isExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COLLAPSED;
   const { brand } = adminConfig;
@@ -44,6 +81,7 @@ export function AdminSidebar() {
 
   return (
     <aside
+      ref={asideRef}
       style={
         isDesktop
           ? { width: desktopWidth }
@@ -60,6 +98,7 @@ export function AdminSidebar() {
         <Link
           to="/admin"
           onClick={closeMobileSidebar}
+          aria-label={!showLabels ? `${brand.name} dashboard` : undefined}
           className={`flex min-w-0 flex-1 items-center gap-2 ${!showLabels ? "justify-center" : ""}`}
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">
@@ -77,7 +116,7 @@ export function AdminSidebar() {
           <button
             type="button"
             onClick={closeMobileSidebar}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
             aria-label="Close menu"
           >
             <X className="h-5 w-5" aria-hidden />
@@ -105,10 +144,11 @@ export function AdminSidebar() {
                   to={item.href}
                   onClick={closeMobileSidebar}
                   title={!showLabels ? item.name : undefined}
+                  aria-label={!showLabels ? item.name : undefined}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+                  className={`group relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     active
-                      ? "bg-brand-500 text-white shadow-sm shadow-brand-500/20"
+                      ? "bg-brand-500 text-white"
                       : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/8"
                   } ${!showLabels ? "justify-center px-0" : ""}`}
                 >
@@ -134,8 +174,9 @@ export function AdminSidebar() {
             href={siteUrl}
             target="_blank"
             rel="noreferrer"
-            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 ${!showLabels ? "justify-center" : ""}`}
+            className={`flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 ${!showLabels ? "justify-center" : ""}`}
             title={!showLabels ? "View site" : undefined}
+            aria-label={!showLabels ? "View site" : undefined}
           >
             <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
             {showLabels && <span>View site</span>}
@@ -144,8 +185,9 @@ export function AdminSidebar() {
           <Link
             to={siteUrl}
             onClick={closeMobileSidebar}
-            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 ${!showLabels ? "justify-center" : ""}`}
+            className={`flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 ${!showLabels ? "justify-center" : ""}`}
             title={!showLabels ? "View site" : undefined}
+            aria-label={!showLabels ? "View site" : undefined}
           >
             <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
             {showLabels && <span>View site</span>}
@@ -156,7 +198,7 @@ export function AdminSidebar() {
           <button
             type="button"
             onClick={toggleSidebar}
-            className={`mt-1.5 flex w-full items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5 ${!showLabels ? "justify-center" : ""}`}
+            className={`mt-1.5 flex min-h-10 w-full items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5 ${!showLabels ? "justify-center" : ""}`}
             aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
             aria-expanded={isExpanded}
             title={isExpanded ? undefined : "Expand sidebar"}

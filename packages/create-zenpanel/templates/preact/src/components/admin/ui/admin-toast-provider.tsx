@@ -46,17 +46,60 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
 
-  const dismiss = useCallback((id: number) => {
-    setToasts((list) => list.filter((t) => t.id !== id));
+  const timers = useRef(new Map<number, { handle: number; remaining: number; startedAt: number }>());
+
+  const clearTimer = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer) window.clearTimeout(timer.handle);
+    timers.current.delete(id);
   }, []);
 
-  const toast = useCallback(
-    ({ variant = "success", duration = 4000, ...rest }: AdminToastInput) => {
-      const id = nextId.current++;
-      setToasts((list) => [...list.slice(-3), { id, variant, duration, ...rest }]);
-      if (duration > 0) window.setTimeout(() => dismiss(id), duration);
+  const dismiss = useCallback(
+    (id: number) => {
+      clearTimer(id);
+      setToasts((list) => list.filter((t) => t.id !== id));
+    },
+    [clearTimer],
+  );
+
+  const startTimer = useCallback(
+    (id: number, duration: number) => {
+      if (duration <= 0) return;
+      const handle = window.setTimeout(() => dismiss(id), duration);
+      timers.current.set(id, { handle, remaining: duration, startedAt: Date.now() });
     },
     [dismiss],
+  );
+
+  const pauseTimer = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (!timer) return;
+    window.clearTimeout(timer.handle);
+    timer.remaining = Math.max(0, timer.remaining - (Date.now() - timer.startedAt));
+  }, []);
+
+  const resumeTimer = useCallback(
+    (id: number) => {
+      const timer = timers.current.get(id);
+      if (timer) startTimer(id, timer.remaining);
+    },
+    [startTimer],
+  );
+
+  const toast = useCallback(
+    ({ variant = "success", duration, ...rest }: AdminToastInput) => {
+      // Errors stay longer so they can actually be read.
+      const effective = duration ?? (variant === "error" ? 8000 : 4000);
+      const id = nextId.current++;
+      setToasts((list) => {
+        const next = [...list.slice(-3), { id, variant, duration: effective, ...rest }];
+        // Clear timers for toasts pushed out of the stack.
+        list.slice(0, Math.max(0, list.length - 3)).forEach((t) => clearTimer(t.id));
+        return next;
+      });
+      startTimer(id, effective);
+    },
+    [clearTimer, startTimer],
   );
 
   const value = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
@@ -76,6 +119,10 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
               key={t.id}
               role={t.variant === "error" ? "alert" : "status"}
               className="admin-toast pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-gray-200 bg-white p-3.5 shadow-lg sm:w-[360px] dark:border-gray-700 dark:bg-gray-900"
+              onMouseEnter={() => pauseTimer(t.id)}
+              onMouseLeave={() => resumeTimer(t.id)}
+              onFocus={() => pauseTimer(t.id)}
+              onBlur={() => resumeTimer(t.id)}
             >
               <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", iconColors[t.variant])} aria-hidden />
               <div className="min-w-0 flex-1">
@@ -87,7 +134,7 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
-                className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+                className="-m-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
                 aria-label="Dismiss notification"
               >
                 <X className="h-4 w-4" aria-hidden />

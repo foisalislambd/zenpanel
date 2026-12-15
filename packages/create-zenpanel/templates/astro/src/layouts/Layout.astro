@@ -6,24 +6,37 @@ interface Props {
 }
 
 const { title = "ZenPanel" } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Pre-paint theme (stored preference, else system) to avoid a dark-mode flash.
+      try {
+        var t = localStorage.getItem("zenpanel-theme");
+        var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#465fff" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <meta name="description" content="Admin UI shell - Astro preview. No backend." />
-    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content="ZenPanel — a business-ready admin panel shell for Astro. Dashboard, resource tables, users, messages and settings; connect your own API." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content="ZenPanel admin panel shell for Astro — dashboard, tables, users, messages, settings." />
+    <meta name="twitter:card" content="summary" />
     <title>{title}</title>
   </head>
   <body>

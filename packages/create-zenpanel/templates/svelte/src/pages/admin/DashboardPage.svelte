@@ -124,8 +124,8 @@
     <DashboardWelcome />
     <StatsCards stats={data.stats} />
 
-    <div class="grid items-start gap-5 xl:grid-cols-3">
-      <div class="space-y-5 xl:col-span-2">
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+      <div class="min-w-0 space-y-5 xl:col-span-2">
         {#if data.chart.length > 0}
           <RevenueChart data={data.chart} />
         {/if}
@@ -135,7 +135,7 @@
       <DashboardSidebar usersByProvider={data.stats.usersByProvider} totalUsers={data.stats.totalUsers} />
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <RecentOrdersTable orders={data.orders} />
       <RecentUsersTable users={data.users} />
     </div>

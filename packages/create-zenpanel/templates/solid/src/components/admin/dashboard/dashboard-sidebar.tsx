@@ -52,7 +52,7 @@ export function DashboardSidebar(props: Props) {
                 <li>
                   <A
                     href={link.href}
-                    class="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
+                    class="flex min-h-10 items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
                   >
                     <Icon class="h-4 w-4 shrink-0 text-gray-400" />
                     <span class="min-w-0 flex-1">{link.name}</span>
@@ -71,7 +71,9 @@ export function DashboardSidebar(props: Props) {
           <For each={providers()}>
             {([provider, count]) => {
               const pct =
-                props.totalUsers > 0 ? Math.round((count / props.totalUsers) * 100) : 0;
+                props.totalUsers > 0
+                  ? Math.min(100, Math.max(0, Math.round((count / props.totalUsers) * 100)))
+                  : 0;
               return (
                 <div>
                   <div class="mb-1 flex items-center justify-between text-sm">
@@ -81,7 +83,14 @@ export function DashboardSidebar(props: Props) {
                       <span class="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">{pct}%</span>
                     </span>
                   </div>
-                  <div class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                  <div
+                    class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"
+                    role="progressbar"
+                    aria-label={`${provider} share of users`}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={pct}
+                  >
                     <div
                       class={`h-full rounded-full ${providerColors[provider] ?? "bg-gray-400"}`}
                       style={{ width: `${pct}%` }}

@@ -5,6 +5,7 @@ import { firstError, validateAccount, type FieldErrors } from "@/lib/admin-forms
 import { useAdminToast } from "@/lib/admin-toast";
 import { adminInputClass, adminInputErrorClass, fieldDescribedBy } from "@/lib/admin-ui";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/format";
 import { createSignal } from "solid-js";
 
 /** Profile details for the signed-in administrator. */
@@ -57,7 +58,7 @@ export function AccountSettings() {
             <input
               id="settings-username"
               value={username()}
-              onInput={(e) => setUsername(e.currentTarget.value)}
+              onInput={(e) => { setUsername(e.currentTarget.value); setErrors((p) => ({ ...p, username: undefined })); }}
               autocomplete="username"
               aria-invalid={Boolean(errors().username)}
               aria-describedby={fieldDescribedBy("settings-username", errors().username)}
@@ -69,7 +70,7 @@ export function AccountSettings() {
               id="settings-email"
               type="email"
               value={email()}
-              onInput={(e) => setEmail(e.currentTarget.value)}
+              onInput={(e) => { setEmail(e.currentTarget.value); setErrors((p) => ({ ...p, email: undefined })); }}
               autocomplete="email"
               aria-invalid={Boolean(errors().email)}
               aria-describedby={fieldDescribedBy("settings-email", errors().email)}
@@ -85,7 +86,7 @@ export function AccountSettings() {
           <div>
             <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Last login</dt>
             <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
-              {admin()?.lastLoginAt ? new Date(admin()!.lastLoginAt!).toLocaleString() : "-"}
+              {admin()?.lastLoginAt ? formatDate(admin()!.lastLoginAt!) : "-"}
             </dd>
           </div>
         </dl>

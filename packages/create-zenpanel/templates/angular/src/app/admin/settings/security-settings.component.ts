@@ -46,7 +46,7 @@ const fields: { key: Key; label: string; hint?: string }[] = [
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
         (click)="show.set(!show())"
       >
         <app-icon [name]="show() ? 'eye-off' : 'eye'" [size]="16" />
@@ -68,6 +68,7 @@ export class SecuritySettingsComponent {
 
   setValue(key: Key, value: string): void {
     this.values.update((v) => ({ ...v, [key]: value }));
+    this.errors.update((e) => ({ ...e, [key]: undefined }));
   }
 
   submit(e: Event): void {
@@ -81,6 +82,9 @@ export class SecuritySettingsComponent {
       return;
     }
     this.values.set({ current: '', next: '', confirm: '' });
-    this.toaster.toast({ title: 'Password updated', description: 'Use your new password next time you sign in.' });
+    this.toaster.toast({
+      title: 'Password updated (preview)',
+      description: 'Preview only - no password was changed. Connect your API to enable this.',
+    });
   }
 }

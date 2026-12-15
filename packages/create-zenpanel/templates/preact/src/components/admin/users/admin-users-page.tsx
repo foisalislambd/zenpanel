@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { ADMIN_PAGE_SIZE, slicePage } from "@/lib/pagination";
 import { compareValues, downloadCsv, nextSort, type SortState } from "@/lib/sort";
 import { Ban, Download, Search, SearchX, ShieldCheck, X } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 type StatusFilter = "all" | UserAccountStatus;
@@ -132,6 +132,15 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
     setPage(1);
   }
 
+  // ?new=1 must work same-page too (palette / quick actions), then strip it.
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setEditing("new");
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   function closeEditor() {
     setEditing(null);
     if (searchParams.has("new")) {
@@ -154,12 +163,22 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
               ...input,
             };
         setUsers((prev) => [created, ...prev]);
-        setPage(1);
-        toast({ title: "User invited", description: `An invitation was sent to ${created.email}.` });
+        clearFilters();
+        toast({
+          title: onCreate ? "User invited" : "User added (preview)",
+          description: onCreate
+            ? `An invitation was sent to ${created.email}.`
+            : "Preview only - no invitation email was sent and nothing was saved to a server.",
+        });
       } else if (editing) {
         const updated = onUpdate ? await onUpdate(editing, input) : { ...editing, ...input };
         setUsers((prev) => prev.map((u) => (u.id === editing.id ? updated : u)));
-        toast({ title: "User updated", description: `${updated.name}'s profile was saved.` });
+        toast({
+          title: onUpdate ? "User updated" : "User updated (preview)",
+          description: onUpdate
+            ? `${updated.name}'s profile was saved.`
+            : `${updated.name}'s profile was updated locally. Preview only - nothing was saved to a server.`,
+        });
       }
       closeEditor();
     } catch (err) {
@@ -175,7 +194,12 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
       await onDelete?.(target);
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
       if (selectedId === target.id) setSelectedId(null);
-      toast({ title: "User deleted", description: `${target.name} was removed.` });
+      toast({
+        title: onDelete ? "User deleted" : "User deleted (preview)",
+        description: onDelete
+          ? `${target.name} was removed.`
+          : `${target.name} was removed locally. Preview only - nothing was deleted on a server.`,
+      });
     } catch (err) {
       toast({ variant: "error", title: "Could not delete user", description: err instanceof Error ? err.message : undefined });
     }
@@ -191,8 +215,12 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
       const updated = onUpdate ? await onUpdate(target, input) : { ...target, status };
       setUsers((prev) => prev.map((u) => (u.id === target.id ? updated : u)));
       toast({
-        title: status === "banned" ? "User banned" : "User reactivated",
-        description: status === "banned" ? `${target.name} can no longer sign in.` : `${target.name} can sign in again.`,
+        title: onUpdate
+          ? status === "banned" ? "User banned" : "User reactivated"
+          : status === "banned" ? "User banned (preview)" : "User reactivated (preview)",
+        description: onUpdate
+          ? status === "banned" ? `${target.name} can no longer sign in.` : `${target.name} can sign in again.`
+          : "Preview only - this change was not saved to a server.",
       });
     } catch (err) {
       toast({ variant: "error", title: "Could not update status", description: err instanceof Error ? err.message : undefined });
@@ -248,7 +276,7 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
               setPage(1);
             }}
             placeholder="Search name, email, phone, IP..."
-            className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-11 pl-10 text-base sm:text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             aria-label="Search users"
           />
           {query && (
@@ -258,7 +286,7 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
                 setQuery("");
                 setPage(1);
               }}
-              className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              className="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -421,10 +449,10 @@ export function AdminUsersPage({ users: initialUsers, onCreate, onUpdate, onDele
         footer={
           selected && (
             <>
-              <button type="button" className="admin-btn admin-btn-danger-ghost" onClick={() => setDeleting(selected)}>
+              <button type="button" className="admin-btn admin-btn-danger-ghost" onClick={() => { setSelectedId(null); setDeleting(selected); }}>
                 Delete
               </button>
-              <button type="button" className="admin-btn admin-btn-secondary" onClick={() => setBanning(selected)}>
+              <button type="button" className="admin-btn admin-btn-secondary" onClick={() => { setSelectedId(null); setBanning(selected); }}>
                 {selected.status === "banned" ? (
                   <>
                     <ShieldCheck className="h-4 w-4" aria-hidden /> Reactivate
@@ -540,6 +568,7 @@ function UserEditor({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const next: typeof errors = {};
     if (name.trim().length < 2) next.name = "Enter the user's full name.";
     const mail = email.trim().toLowerCase();
@@ -579,30 +608,30 @@ function UserEditor({
       open
       onClose={onCancel}
       title={user ? "Edit user" : "Invite user"}
-      description={user ? "Update profile details and account status." : "They'll receive an email invitation to set a password."}
+      description={user ? "Update profile details and account status." : "Add a user. In preview mode no invitation email is sent."}
       footer={
         <>
           <button type="button" onClick={onCancel} className="admin-btn admin-btn-secondary">
             Cancel
           </button>
           <button type="submit" form={id} disabled={saving} className="admin-btn admin-btn-primary">
-            {saving ? "Saving…" : user ? "Save changes" : "Send invite"}
+            {saving ? "Saving…" : user ? "Save changes" : "Add user"}
           </button>
         </>
       }
     >
       <form id={id} onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         <AdminFormField id={`${id}-name`} label="Full name" required error={errors.name} className="sm:col-span-2">
-          <input {...input("name")} data-autofocus value={name} onChange={(e) => setName(e.currentTarget.value)} autoComplete="off" />
+          <input {...input("name")} data-autofocus value={name} onChange={(e) => { setName(e.currentTarget.value); setErrors((f) => ({ ...f, name: undefined })); }} autoComplete="off" />
         </AdminFormField>
         <AdminFormField id={`${id}-email`} label="Email" required error={errors.email} className="sm:col-span-2">
-          <input {...input("email")} type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="off" placeholder="name@example.com" />
+          <input {...input("email")} type="email" value={email} onChange={(e) => { setEmail(e.currentTarget.value); setErrors((f) => ({ ...f, email: undefined })); }} autoComplete="off" placeholder="name@example.com" />
         </AdminFormField>
         <AdminFormField id={`${id}-country`} label="Country">
           <input id={`${id}-country`} className={adminInputClass} value={country} onChange={(e) => setCountry(e.currentTarget.value)} />
         </AdminFormField>
         <AdminFormField id={`${id}-phone`} label="Phone" error={errors.phone}>
-          <input {...input("phone")} type="tel" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} placeholder="+1 555 000 0000" />
+          <input {...input("phone")} type="tel" value={phone} onChange={(e) => { setPhone(e.currentTarget.value); setErrors((f) => ({ ...f, phone: undefined })); }} placeholder="+1 555 000 0000" />
         </AdminFormField>
         <AdminFormField id={`${id}-status`} label="Account status" className="sm:col-span-2">
           <select id={`${id}-status`} className={adminInputClass} value={status} onChange={(e) => setStatus(e.currentTarget.value as UserAccountStatus)}>

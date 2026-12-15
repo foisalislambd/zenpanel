@@ -123,8 +123,8 @@ useAdminChatPageContext(chatContext);
     <DashboardWelcome />
     <StatsCards :stats="data.stats" />
 
-    <div class="grid items-start gap-5 xl:grid-cols-3">
-      <div class="space-y-5 xl:col-span-2">
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+      <div class="min-w-0 space-y-5 xl:col-span-2">
         <RevenueChart v-if="data.chart.length > 0" :data="data.chart" />
         <ActivityFeed :items="data.activity" />
       </div>
@@ -135,7 +135,7 @@ useAdminChatPageContext(chatContext);
       />
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-2">
+    <div class="grid min-w-0 gap-5 lg:grid-cols-2">
       <RecentOrdersTable :orders="data.orders" />
       <RecentUsersTable :users="data.users" />
     </div>

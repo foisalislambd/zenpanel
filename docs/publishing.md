@@ -6,7 +6,7 @@ This monorepo publishes the CLI package at `packages/create-zenpanel`.
 
 Set the version in the root `package.json`, then push to `main`. CI must pass first. Release publishes only when that version is **strictly greater** than the latest GitHub Release.
 
-1. Set `"version"` in the root `package.json` to a version **higher** than the latest GitHub Release (the current release is `2.0.9`, so the next one would be `2.0.10` or above). Do not rely on an automatic bump.
+1. Set `"version"` in the root `package.json` to a version **higher** than the latest GitHub Release (for example, if the current release is `2.1.3`, the next one would be `2.1.4` or above). Do not rely on an automatic bump.
 2. Push to `main`.
 3. **CI** builds the CLI and every template.
 4. If CI succeeds, **Release** (`.github/workflows/release.yml`) reads the root `package.json` version and compares it to the highest `vX.Y.Z` GitHub Release:
@@ -57,7 +57,7 @@ npm install @foisalislambd/create-zenpanel --registry=https://npm.pkg.github.com
 ### Prerequisites
 
 - npm account with publish rights
-- Node.js 20+
+- Node.js ^20.19.0 || >=22.12.0
 - Clean git state (recommended)
 
 ### Checklist
@@ -81,7 +81,7 @@ npm install @foisalislambd/create-zenpanel --registry=https://npm.pkg.github.com
    npm pack --dry-run
    ```
 
-   Ensure `templates/**/node_modules` are **not** included (handled by `.npmignore`).
+   Ensure `templates/**/node_modules` are **not** included (handled by `.npmignore`), or run `npm run check:tarball` from the repo root, which asserts this plus template completeness. Note npm strips `.gitignore` from tarballs; the CLI synthesizes one on scaffold.
 
 4. **Optional local install test**
 
@@ -108,7 +108,7 @@ npm install @foisalislambd/create-zenpanel --registry=https://npm.pkg.github.com
 
 ## Notes
 
-- Root package `zenpanel` is `private: true` - only publish `create-zenpanel`.
+- Root package `zenpanel-monorepo` is `private: true` - only publish `create-zenpanel` (the `zenpanel` package under `packages/zenpanel` is a signpost stub).
 - Package **must** stay named `create-zenpanel` on npmjs so `npm create zenpanel@latest` works (same as `create-vite` / `create-next-app`).
 - GitHub Packages uses the scoped name `@foisalislambd/create-zenpanel` (required by the registry).
 - Prefer letting the Release workflow create the git tag that matches the npm version.

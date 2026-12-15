@@ -24,15 +24,16 @@ export function AdminFormField({ id, label, error, hint, required, className, ch
         )}
       </label>
       {children}
-      {error ? (
-        <p id={`${id}-error`} className="text-sm text-error-500">
-          {error}
-        </p>
-      ) : hint ? (
+      {hint && (
         <p id={`${id}-hint`} className="text-xs text-gray-500 dark:text-gray-400">
           {hint}
         </p>
-      ) : null}
+      )}
+      {error && (
+        <p id={`${id}-error`} className="text-sm text-error-500">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

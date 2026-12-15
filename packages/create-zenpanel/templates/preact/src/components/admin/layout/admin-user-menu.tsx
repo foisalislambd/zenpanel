@@ -1,6 +1,7 @@
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
 import { ChevronDown, LogOut, Settings, SlidersHorizontal } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { isTopOverlay, popOverlay, pushOverlay } from "@/lib/overlay-stack";
 import { useEffect, useId, useRef, useState } from "react";
 
 export function AdminUserMenu() {
@@ -23,11 +24,15 @@ export function AdminUserMenu() {
 
   useEffect(() => {
     if (!open) return;
+    const token = Symbol("user-menu");
+    pushOverlay(token);
     const items = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
     items()[0]?.focus();
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        if (!isTopOverlay(token)) return;
+        e.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
         return;
@@ -42,8 +47,11 @@ export function AdminUserMenu() {
       if (e.key === "Tab") setOpen(false);
     }
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      popOverlay(token);
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
   }, [open]);
 
   function handleLogout() {
@@ -58,7 +66,7 @@ export function AdminUserMenu() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white pr-2 pl-1 text-sm font-medium transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-white/5"
+        className="flex h-10 min-w-10 items-center gap-2 rounded-lg border border-gray-200 bg-white pr-2 pl-1 text-sm font-medium transition hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-white/5"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
@@ -95,7 +103,7 @@ export function AdminUserMenu() {
             to="/admin/settings"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+            className="flex min-h-10 items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
           >
             <Settings className="h-4 w-4" aria-hidden />
             Account settings
@@ -104,7 +112,7 @@ export function AdminUserMenu() {
             to="/admin/settings?tab=preferences"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+            className="flex min-h-10 items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             Preferences
@@ -114,7 +122,7 @@ export function AdminUserMenu() {
             type="button"
             role="menuitem"
             onClick={() => void handleLogout()}
-            className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-error-500 hover:bg-error-50 focus-visible:bg-error-50 focus-visible:outline-none dark:hover:bg-error-500/10 dark:focus-visible:bg-error-500/10"
+            className="flex min-h-10 w-full items-center gap-2 px-4 py-2.5 text-sm text-error-500 hover:bg-error-50 focus-visible:bg-error-50 dark:hover:bg-error-500/10 dark:focus-visible:bg-error-500/10"
           >
             <LogOut className="h-4 w-4" aria-hidden />
             Sign out

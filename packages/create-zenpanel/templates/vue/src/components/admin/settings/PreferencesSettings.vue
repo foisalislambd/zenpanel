@@ -27,7 +27,7 @@ function toggle(id: NotificationId) {
   prefs.value = next;
   writeNotificationPrefs(next);
   const item = NOTIFICATIONS.find((n) => n.id === id)!;
-  toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, duration: 2500 });
+  toast({ variant: "info", title: `Preview only — ${item.label} ${next[id] ? "on" : "off"}`, description: "Saved in this browser only; no emails are sent.", duration: 2500 });
 }
 </script>
 
@@ -69,7 +69,7 @@ function toggle(id: NotificationId) {
             role="switch"
             :aria-checked="prefs[n.id]"
             :aria-labelledby="`notify-${n.id}`"
-            class="admin-switch"
+            class="admin-switch shrink-0"
             @click="toggle(n.id)"
           />
         </li>

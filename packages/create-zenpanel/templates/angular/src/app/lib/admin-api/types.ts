@@ -25,6 +25,10 @@ export type DashboardStats = {
   totalProjects: number;
   newsletterSubscribers: number;
   publishedPosts: number;
+  totalServices: number;
+  totalProducts: number;
+  totalCategories: number;
+  totalServiceOrders: number;
 };
 
 export type UserAccountStatus = 'active' | 'banned';

@@ -68,6 +68,7 @@ async function submit() {
           autocomplete="off"
           :class="cn(adminInputClass, errors.title && adminInputErrorClass)"
           :placeholder="titleIsEmail ? 'name@example.com' : `e.g. New ${label}`"
+          @input="delete errors.title"
         />
       </AdminFormField>
       <AdminFormField :id="`${formId}-status`" label="Status">
@@ -87,6 +88,7 @@ async function submit() {
           :aria-invalid="Boolean(errors.meta)"
           :aria-describedby="fieldDescribedBy(`${formId}-meta`, errors.meta, 'hint')"
           :class="cn(adminInputClass, errors.meta && adminInputErrorClass)"
+          @input="delete errors.meta"
         />
       </AdminFormField>
     </form>

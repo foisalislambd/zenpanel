@@ -24,14 +24,14 @@ export function AdminPageHeader({ title, actions }: Props) {
               </Link>
             </li>
             {section && section !== "Overview" && (
-              <>
+              <li className="flex items-center gap-1">
                 <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden />
-                <li>{section}</li>
-              </>
+                {section}
+              </li>
             )}
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden />
-            <li aria-current="page" className="text-gray-700 dark:text-gray-200">
-              {title}
+            <li aria-current="page" className="flex items-center gap-1 text-gray-700 dark:text-gray-200">
+              <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden />
+              <span className="max-w-48 truncate sm:max-w-none">{title}</span>
             </li>
           </ol>
         </nav>

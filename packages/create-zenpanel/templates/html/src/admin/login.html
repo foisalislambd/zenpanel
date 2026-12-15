@@ -2,19 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Pre-paint theme (stored preference, else system) to avoid a dark-mode flash.
+      try {
+        var t = localStorage.getItem("zenpanel-theme");
+        var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#465fff" />
     <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sign in - ZenPanel</title>
+    <meta name="description" content="ZenPanel admin panel — sign in to manage your platform." />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sign in · ZenPanel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/css/styles.css" />
-    <script src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js" integrity="sha384-YCxwI7HW+hlnktW3yOnKN44k9F/E859McBSCz+NoK45Sww88vGY9Kqfdo794td6J" crossorigin="anonymous"></script>
   </head>
   <body class="admin-shell bg-white dark:bg-gray-950">
     <noscript>ZenPanel needs JavaScript enabled to run.</noscript>
@@ -63,17 +74,15 @@
               <div class="relative">
                 <i
                   data-lucide="user"
-                  class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500"
                 ></i>
-                <!-- Preview only. Do not prefill username or password in production. -->
-                <input
+                  <input
                   id="admin-username"
                   name="username"
                   type="text"
                   autocomplete="username"
                   placeholder="Enter username"
-                  value="admin"
-                  class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-4 text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-4 text-base sm:text-sm text-gray-900 transition placeholder:text-gray-500 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
               </div>
             </div>
@@ -88,7 +97,7 @@
               <div class="relative">
                 <i
                   data-lucide="lock"
-                  class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500"
                 ></i>
                 <input
                   id="admin-password"
@@ -96,14 +105,14 @@
                   type="password"
                   autocomplete="current-password"
                   placeholder="Enter password"
-                  value="admin"
-                  class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-11 text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-12 text-base sm:text-sm text-gray-900 transition placeholder:text-gray-500 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                 />
                 <button
                   type="button"
                   id="toggle-password"
-                  class="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-300"
+                  class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-300"
                   aria-label="Show password"
+                  aria-pressed="false"
                 >
                   <i aria-hidden="true" data-lucide="eye" class="h-4 w-4"></i>
                 </button>
@@ -115,7 +124,7 @@
             <button
               type="submit"
               id="login-submit"
-              class="flex h-11 w-full items-center justify-center rounded-lg bg-brand-500 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 focus:ring-2 focus:ring-brand-500/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              class="flex h-11 w-full items-center justify-center rounded-lg bg-brand-500 text-sm font-semibold text-white transition hover:bg-brand-600 focus:ring-2 focus:ring-brand-500/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               Sign in to dashboard
             </button>
@@ -131,18 +140,11 @@
       <div
         class="relative hidden min-h-dvh flex-col items-center justify-center overflow-hidden bg-brand-950 px-8 py-12 text-center sm:px-10 lg:flex"
       >
-        <div class="pointer-events-none absolute inset-0">
-          <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-brand-500/35 blur-3xl"></div>
-          <div class="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-brand-600/25 blur-3xl"></div>
-          <div
-            class="absolute top-1/2 left-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-400/10 blur-2xl"
-          ></div>
-        </div>
 
         <div class="relative z-10 w-full max-w-md">
           <div
             id="brand-letter"
-            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-xl font-bold text-white shadow-lg shadow-brand-500/25 sm:h-16 sm:w-16 sm:text-2xl"
+            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-xl font-bold text-white sm:h-16 sm:w-16 sm:text-2xl"
           >
             Z
           </div>

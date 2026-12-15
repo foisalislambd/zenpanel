@@ -24,16 +24,20 @@ export function AdminPageHeader(props: Props) {
               </A>
             </li>
             <Show when={section() && section() !== "Overview"}>
-              <ChevronRight class="h-3.5 w-3.5 opacity-60" aria-hidden />
+              <li aria-hidden="true" class="flex items-center">
+                <ChevronRight class="h-3.5 w-3.5 opacity-60" aria-hidden />
+              </li>
               <li>{section()}</li>
             </Show>
-            <ChevronRight class="h-3.5 w-3.5 opacity-60" aria-hidden />
+            <li aria-hidden="true" class="flex items-center">
+              <ChevronRight class="h-3.5 w-3.5 opacity-60" aria-hidden />
+            </li>
             <li aria-current="page" class="text-gray-700 dark:text-gray-200">
               {props.title}
             </li>
           </ol>
         </nav>
-        <h1 class="truncate text-xl font-semibold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
+        <h1 tabindex="-1" class="truncate text-xl focus:outline-none font-semibold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
           {props.title}
         </h1>
       </div>

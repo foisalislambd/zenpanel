@@ -12,6 +12,13 @@ const router = useRouter();
 const inAdmin = props.variant === "admin";
 
 onMounted(() => setDocumentTitle("Page not found"));
+
+function goBack() {
+  // No in-app history (direct load / new tab): fall back home instead of leaving.
+  const hasHistory = window.history.length > 1 && Boolean(window.history.state?.back);
+  if (hasHistory) router.back();
+  else void router.push(inAdmin ? "/admin" : "/");
+}
 </script>
 
 <template>
@@ -37,7 +44,7 @@ onMounted(() => setDocumentTitle("Page not found"));
         >. It may have been moved, or the link is incorrect.
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <button type="button" class="admin-btn admin-btn-secondary" @click="router.back()">
+        <button type="button" class="admin-btn admin-btn-secondary" @click="goBack">
           <ArrowLeft class="h-4 w-4" aria-hidden="true" />
           Go back
         </button>

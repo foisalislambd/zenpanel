@@ -26,7 +26,7 @@ export type ResourceInput = Pick<AdminResource, 'title' | 'status' | 'meta'>;
           <input
             [id]="formId() + '-title'"
             [value]="title()"
-            (input)="title.set($any($event.target).value)"
+            (input)="setTitle($any($event.target).value)"
             data-autofocus
             [attr.aria-invalid]="!!errors().title"
             [attr.aria-describedby]="describedBy(formId() + '-title', errors().title)"
@@ -57,7 +57,7 @@ export type ResourceInput = Pick<AdminResource, 'title' | 'status' | 'meta'>;
           <input
             [id]="formId() + '-meta'"
             [value]="meta()"
-            (input)="meta.set($any($event.target).value)"
+            (input)="setMeta($any($event.target).value)"
             [attr.aria-invalid]="!!errors().meta"
             [attr.aria-describedby]="describedBy(formId() + '-meta', errors().meta, 'hint')"
             [class]="inputClass(errors().meta)"
@@ -102,12 +102,23 @@ export class ResourceEditorComponent implements OnInit {
     this.meta.set(item?.meta ?? '');
   }
 
+  setTitle(value: string): void {
+    this.title.set(value);
+    this.errors.update((e) => ({ ...e, title: undefined }));
+  }
+
+  setMeta(value: string): void {
+    this.meta.set(value);
+    this.errors.update((e) => ({ ...e, meta: undefined }));
+  }
+
   inputClass(error?: string): string {
     return error ? `${adminInputClass} ${adminInputErrorClass}` : adminInputClass;
   }
 
   async submit(e: Event): Promise<void> {
     e.preventDefault();
+    if (this.saving()) return;
     const next = validateResource(
       { title: this.title(), meta: this.meta() },
       { titleLabel: this.titleLabel(), metaLabel: this.metaLabel(), titleIsEmail: this.titleIsEmail() },

@@ -6,5 +6,13 @@
 node_modules
 templates/**/node_modules
 templates/**/.next
+templates/**/.astro
+templates/**/.angular
 templates/**/dist
+templates/**/coverage
 templates/**/*.tsbuildinfo
+templates/**/.DS_Store
+templates/**/.env
+templates/**/.env.*
+!templates/**/.env.example
+templates/**/.zenpanel-backup

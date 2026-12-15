@@ -1,29 +1,17 @@
 import { useAdminSidebar } from "@/context/admin-sidebar-context";
-import { createEffect, onCleanup, Show } from "solid-js";
+import { Show } from "solid-js";
 
+/** Mobile drawer backdrop. Not focusable/tabbable; Escape is handled by the
+ *  drawer's focus trap so only the topmost layer closes. */
 export function AdminBackdrop() {
   const { isMobileOpen, isDesktop, closeMobileSidebar } = useAdminSidebar();
 
-  createEffect(() => {
-    if (!isMobileOpen() || isDesktop()) return;
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        closeMobileSidebar();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    onCleanup(() => document.removeEventListener("keydown", handleKeyDown));
-  });
-
   return (
     <Show when={isMobileOpen() && !isDesktop()}>
-      <button
-        type="button"
-        class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-[2px] lg:hidden"
+      <div
+        class="fixed inset-0 z-40 bg-gray-900/60 lg:hidden"
+        aria-hidden="true"
         onClick={closeMobileSidebar}
-        aria-label="Close navigation"
       />
     </Show>
   );

@@ -1,4 +1,4 @@
-import { useIsDesktop } from "@/hooks/use-is-desktop";
+import { CHAT_DESKTOP_BREAKPOINT, useIsDesktop } from "@/hooks/use-is-desktop";
 import {
   createContext,
   useCallback,
@@ -54,7 +54,7 @@ function nextId() {
 }
 
 export function AdminChatPanelProvider({ children }: { children: React.ReactNode }) {
-  const isDesktop = useIsDesktop();
+  const isDesktop = useIsDesktop(CHAT_DESKTOP_BREAKPOINT);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<AdminChatMessage[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);

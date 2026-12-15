@@ -54,7 +54,7 @@ async function submit() {
   <AdminDialog
     open
     :title="user ? 'Edit user' : 'Invite user'"
-    :description="user ? 'Update profile details and account status.' : 'They\'ll receive an email invitation to set a password.'"
+    :description="user ? 'Update profile details and account status.' : 'Preview only - no invitation email is sent.'"
     @close="emit('cancel')"
   >
     <form :id="id" novalidate class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
@@ -67,6 +67,7 @@ async function submit() {
           :aria-invalid="Boolean(errors.name)"
           :aria-describedby="fieldDescribedBy(`${id}-name`, errors.name)"
           :class="fieldClass('name')"
+          @input="delete errors.name"
         />
       </AdminFormField>
       <AdminFormField :id="`${id}-email`" label="Email" required :error="errors.email" class="sm:col-span-2">
@@ -79,6 +80,7 @@ async function submit() {
           :aria-invalid="Boolean(errors.email)"
           :aria-describedby="fieldDescribedBy(`${id}-email`, errors.email)"
           :class="fieldClass('email')"
+          @input="delete errors.email"
         />
       </AdminFormField>
       <AdminFormField :id="`${id}-country`" label="Country">
@@ -93,6 +95,7 @@ async function submit() {
           :aria-invalid="Boolean(errors.phone)"
           :aria-describedby="fieldDescribedBy(`${id}-phone`, errors.phone)"
           :class="fieldClass('phone')"
+          @input="delete errors.phone"
         />
       </AdminFormField>
       <AdminFormField :id="`${id}-status`" label="Account status" class="sm:col-span-2">

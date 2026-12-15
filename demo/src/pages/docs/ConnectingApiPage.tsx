@@ -29,7 +29,7 @@ export default function DocsConnectingApiPage() {
           ],
           ["AI chat mock replies", <DocsCode>src/lib/admin-api/chat.ts</DocsCode>],
           [
-            "Empty resource lists",
+            "Resource lists (projects, blog, products, …)",
             <DocsCode>src/lib/admin-data/resources.ts</DocsCode>,
           ],
         ]}
@@ -56,8 +56,10 @@ export default function DocsConnectingApiPage() {
           not <DocsCode>sessionStorage</DocsCode> demo login.
         </li>
         <li>
-          Enable search and “Add new” actions once the API supports them (many
-          controls are intentionally disabled in preview).
+          Search, filters, create/edit/delete and CSV export already work
+          against the in-memory preview store — point them at your API
+          handlers (<DocsCode>onCreate</DocsCode> / <DocsCode>onUpdate</DocsCode> /{" "}
+          <DocsCode>onDelete</DocsCode>) to persist changes.
         </li>
       </DocsOl>
 
@@ -71,8 +73,8 @@ export default function DocsConnectingApiPage() {
       <DocsH2 id="checklist">Production checklist</DocsH2>
       <DocsUl>
         <li>
-          Remove or gate demo credentials (<DocsCode>admin</DocsCode> /{" "}
-          <DocsCode>admin</DocsCode>)
+          Replace the preview login (templates never prefill credentials;
+          only the public demo does)
         </li>
         <li>
           Protect <DocsCode>/admin/*</DocsCode> with real auth

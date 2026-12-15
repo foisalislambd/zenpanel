@@ -25,7 +25,7 @@ import { IconComponent } from '@/app/shared/icon.component';
           >. It may have been moved, or the link is incorrect.
         </p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
-          <button type="button" class="admin-btn admin-btn-secondary" (click)="location.back()">
+          <button type="button" class="admin-btn admin-btn-secondary" (click)="goBack()">
             <app-icon name="arrow-left" [size]="16" />
             Go back
           </button>
@@ -52,4 +52,11 @@ export class NotFoundPageComponent {
   private readonly router = inject(Router);
   readonly inAdmin = computed(() => this.variant() === 'admin');
   readonly path = computed(() => this.router.url.split(/[?#]/)[0]);
+
+  goBack(): void {
+    // Deep-linked 404s have no in-app history: fall back instead of
+    // leaving the app (or doing nothing).
+    if (window.history.length > 1) this.location.back();
+    else void this.router.navigateByUrl(this.inAdmin() ? '/admin' : '/');
+  }
 }

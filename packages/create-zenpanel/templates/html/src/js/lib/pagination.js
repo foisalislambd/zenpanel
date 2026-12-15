@@ -1,6 +1,6 @@
 // Generated from the shared ZenPanel TypeScript core - edit freely.
-const ADMIN_PAGE_SIZE = 5;
-const ADMIN_PAGE_SIZE_OPTIONS = [5, 10, 20];
+const ADMIN_PAGE_SIZE = 10;
+const ADMIN_PAGE_SIZE_OPTIONS = [10, 20, 50];
 function slicePage(items, page, pageSize = ADMIN_PAGE_SIZE) {
   const total = items.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));

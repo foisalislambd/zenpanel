@@ -10,6 +10,7 @@
     UserPlus,
   } from "lucide-svelte";
   import type { LucideIcon } from "@/lib/icon-types";
+  import { formatDate } from "@/lib/format";
 
   type Props = { items: ActivityItem[] };
   let { items }: Props = $props();
@@ -57,7 +58,9 @@
   };
 
   function formatRelativeTime(iso: string) {
-    const diff = Date.now() - new Date(iso).getTime();
+    const time = new Date(iso).getTime();
+    if (!Number.isFinite(time)) return "-";
+    const diff = Date.now() - time;
     const minutes = Math.floor(diff / 60000);
     if (minutes < 1) return "Just now";
     if (minutes < 60) return `${minutes}m`;
@@ -65,7 +68,7 @@
     if (hours < 24) return `${hours}h`;
     const days = Math.floor(hours / 24);
     if (days < 7) return `${days}d`;
-    return new Date(iso).toLocaleDateString();
+    return formatDate(iso);
   }
 
   function getConfig(type: ActivityType) {
@@ -98,7 +101,7 @@
               {item.meta}
             </span>
           {/if}
-          <span class="shrink-0 text-xs tabular-nums text-gray-400">
+          <span class="shrink-0 text-xs tabular-nums text-gray-500">
             {formatRelativeTime(item.timestamp)}
           </span>
         </li>

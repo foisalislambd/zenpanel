@@ -33,6 +33,8 @@ export const adminConfig = {
       "Works on desktop and mobile",
     ],
   },
+  /** Keep false in a real deployment: never prefill or hint credentials. */
+  previewLogin: { prefillDemoCredentials: false },
 };
 
 export type AdminNavItem = {

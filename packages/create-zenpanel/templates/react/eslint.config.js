@@ -19,12 +19,13 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
-  // Context providers also export hooks / constants - allowed for this pattern.
+  // Context providers / route trees also export hooks / constants - allowed.
   {
     files: [
       "**/context/**/*.{ts,tsx}",
       "**/components/**/*provider*.tsx",
       "**/components/admin/auth/admin-auth-provider.tsx",
+      "**/routes/**/*.{ts,tsx}",
     ],
     rules: {
       "react-refresh/only-export-components": "off",

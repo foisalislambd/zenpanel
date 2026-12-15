@@ -65,16 +65,15 @@ type Props = {
 };
 
 export function ThemeProvider(props: Props) {
-  const defaultTheme = props.defaultTheme ?? "light";
+  const defaultTheme = props.defaultTheme ?? "system";
   const enableSystem = props.enableSystem ?? true;
   const disableTransition = props.disableTransitionOnChange ?? false;
 
-  const [theme, setThemeState] = createSignal<Theme>(defaultTheme);
-  const [systemTheme, setSystemTheme] = createSignal<ResolvedTheme>("light");
+  // Sync init (matches the pre-paint script in index.html): no theme flash.
+  const [theme, setThemeState] = createSignal<Theme>(readStoredTheme(defaultTheme));
+  const [systemTheme, setSystemTheme] = createSignal<ResolvedTheme>(getSystemTheme());
 
   onMount(() => {
-    setThemeState(readStoredTheme(defaultTheme));
-    setSystemTheme(getSystemTheme());
 
     if (!enableSystem) return;
 

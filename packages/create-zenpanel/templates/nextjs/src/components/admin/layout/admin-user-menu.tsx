@@ -61,7 +61,7 @@ export function AdminUserMenu() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white pr-2 pl-1 text-sm font-medium transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-white/5"
+        className="flex h-10 max-w-44 items-center gap-2 rounded-lg border border-gray-200 bg-white pr-2 pl-1 text-sm font-medium transition hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-white/5"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
@@ -70,7 +70,7 @@ export function AdminUserMenu() {
         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-500 text-xs font-semibold text-white">
           {admin?.username?.charAt(0)?.toUpperCase() ?? "A"}
         </span>
-        <span className="hidden min-w-0 text-left md:block">
+        <span className="hidden min-w-0 max-w-24 text-left md:block">
           <span className="block truncate text-sm font-medium text-gray-900 dark:text-white">
             {admin?.username ?? "admin"}
           </span>
@@ -86,7 +86,7 @@ export function AdminUserMenu() {
           id={menuId}
           role="menu"
           aria-label="Account"
-          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900"
+          className="absolute right-0 z-50 mt-2 w-[min(14rem,calc(100vw-1.25rem))] overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900"
         >
           <div className="border-b border-gray-100 px-4 py-3 dark:border-gray-800">
             <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
@@ -98,7 +98,7 @@ export function AdminUserMenu() {
             href="/admin/settings"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+            className="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
           >
             <Settings className="h-4 w-4" aria-hidden />
             Account settings
@@ -107,7 +107,7 @@ export function AdminUserMenu() {
             href="/admin/settings?tab=preferences"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+            className="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:text-gray-300 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             Preferences
@@ -117,7 +117,7 @@ export function AdminUserMenu() {
             type="button"
             role="menuitem"
             onClick={() => void handleLogout()}
-            className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-error-500 hover:bg-error-50 focus-visible:bg-error-50 focus-visible:outline-none dark:hover:bg-error-500/10 dark:focus-visible:bg-error-500/10"
+            className="flex w-full items-center gap-2 px-4 py-3 text-sm text-error-500 hover:bg-error-50 focus-visible:bg-error-50 focus-visible:outline-none dark:hover:bg-error-500/10 dark:focus-visible:bg-error-500/10"
           >
             <LogOut className="h-4 w-4" aria-hidden />
             Sign out

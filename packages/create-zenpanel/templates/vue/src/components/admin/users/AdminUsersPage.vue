@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Ban, Download, Search, SearchX, ShieldCheck, X } from "lucide-vue-next";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader.vue";
@@ -53,7 +53,7 @@ const sort = ref<SortState<UserSortKey>>({ key: "createdAt", direction: "desc" }
 const page = ref(1);
 const pageSize = ref(ADMIN_PAGE_SIZE);
 const selectedId = ref<string | null>(null);
-const editing = ref<PortalUserRow | "new" | null>(route.query.new === "1" ? "new" : null);
+const editing = ref<PortalUserRow | "new" | null>(null);
 const deleting = ref<PortalUserRow | null>(null);
 const banning = ref<PortalUserRow | null>(null);
 
@@ -102,6 +102,17 @@ function clearFilters() {
   page.value = 1;
 }
 
+watch(
+  () => route.query.new,
+  (value) => {
+    if (value !== "1") return;
+    editing.value = "new";
+    const { new: _omit, ...rest } = route.query;
+    void router.replace({ query: rest });
+  },
+  { immediate: true },
+);
+
 function closeEditor() {
   editing.value = null;
   if (route.query.new !== undefined) {
@@ -125,8 +136,16 @@ async function handleSave(input: UserInput) {
             ...input,
           };
       users.value = [created, ...users.value];
-      page.value = 1;
-      toast({ title: "User invited", description: `An invitation was sent to ${created.email}.` });
+      clearFilters();
+      toast(
+        props.onCreate
+          ? { title: "User invited", description: `An invitation was sent to ${created.email}.` }
+          : {
+              variant: "info",
+              title: "Preview only — user added locally",
+              description: `No invitation email was sent to ${created.email}.`,
+            },
+      );
     } else if (target) {
       const updated = props.onUpdate ? await props.onUpdate(target, input) : { ...target, ...input };
       users.value = users.value.map((u) => (u.id === target.id ? updated : u));
@@ -184,6 +203,16 @@ function editSelected(user: PortalUserRow) {
   selectedId.value = null;
 }
 
+// Close the detail drawer before confirming, so dialogs never stack on it.
+function askDelete(user: PortalUserRow) {
+  selectedId.value = null;
+  deleting.value = user;
+}
+function askBan(user: PortalUserRow) {
+  selectedId.value = null;
+  banning.value = user;
+}
+
 const plainTh = "px-5 py-3 text-xs font-medium tracking-wide text-gray-500 uppercase";
 </script>
 
@@ -201,19 +230,19 @@ const plainTh = "px-5 py-3 text-xs font-medium tracking-wide text-gray-500 upper
 
     <div class="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
       <div class="relative w-full max-w-md">
-        <Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+        <Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
         <input
           v-model="query"
           type="search"
           placeholder="Search name, email, phone, IP..."
-          class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+          class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-12 pl-10 text-base sm:text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
           aria-label="Search users"
           @input="page = 1"
         />
         <button
           v-if="query"
           type="button"
-          class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+          class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
           aria-label="Clear search"
           @click="
             query = '';
@@ -253,7 +282,7 @@ const plainTh = "px-5 py-3 text-xs font-medium tracking-wide text-gray-500 upper
 
     <div class="admin-card w-full overflow-hidden">
       <div v-if="filtered.length === 0" class="flex flex-col items-center px-6 py-16 text-center">
-        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">
           <SearchX class="h-6 w-6" aria-hidden="true" />
         </span>
         <p class="mt-4 text-base font-semibold text-gray-900 dark:text-white">
@@ -380,8 +409,8 @@ const plainTh = "px-5 py-3 text-xs font-medium tracking-wide text-gray-500 upper
         </dl>
       </div>
       <template v-if="selected" #footer>
-        <button type="button" class="admin-btn admin-btn-danger-ghost" @click="deleting = selected">Delete</button>
-        <button type="button" class="admin-btn admin-btn-secondary" @click="banning = selected">
+        <button type="button" class="admin-btn admin-btn-danger-ghost" @click="askDelete(selected)">Delete</button>
+        <button type="button" class="admin-btn admin-btn-secondary" @click="askBan(selected)">
           <template v-if="selected.status === 'banned'">
             <ShieldCheck class="h-4 w-4" aria-hidden="true" /> Reactivate
           </template>

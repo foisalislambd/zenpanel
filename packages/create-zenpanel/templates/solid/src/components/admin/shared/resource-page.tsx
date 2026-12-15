@@ -25,7 +25,7 @@ import { ADMIN_PAGE_SIZE, slicePage } from "@/lib/pagination";
 import { downloadCsv, nextSort, type SortState } from "@/lib/sort";
 import { useSearchParams } from "@solidjs/router";
 import { Download, Inbox, Search, SearchX, X } from "lucide-solid";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 
 export type { ResourceInput };
 
@@ -63,9 +63,16 @@ export function ResourcePage(props: ResourcePageProps) {
   const [sort, setSort] = createSignal<SortState<ResourceSortKey>>({ key: "updatedAt", direction: "desc" });
   const [page, setPage] = createSignal(1);
   const [pageSize, setPageSize] = createSignal(ADMIN_PAGE_SIZE);
-  const [editing, setEditing] = createSignal<AdminResource | "new" | null>(
-    searchParams.new === "1" ? "new" : null,
-  );
+  const [editing, setEditing] = createSignal<AdminResource | "new" | null>(null);
+
+  // Reactive ?new=1 (command palette / quick actions on the same page):
+  // open the editor, then strip the param so refresh/back don't reopen it.
+  createEffect(() => {
+    if (searchParams.new === "1") {
+      setEditing("new");
+      setSearchParams({ new: undefined }, { replace: true });
+    }
+  });
   const [viewing, setViewing] = createSignal<AdminResource | null>(null);
   const [deleting, setDeleting] = createSignal<AdminResource | null>(null);
 
@@ -105,8 +112,7 @@ export function ResourcePage(props: ResourcePageProps) {
           ? await props.onCreate(input)
           : { id: previewId(label().slice(0, 3)), updatedAt: new Date().toISOString(), ...input };
         setItems((list) => [created, ...list]);
-        setStatusFilter("all");
-        setPage(1);
+        clearFilters(); // new row must be visible, not hidden by search/filter
         toast({ title: `${capitalize(label())} created`, description: `“${created.title}” was added.` });
       } else if (target) {
         const updated = props.onUpdate
@@ -189,13 +195,13 @@ export function ResourcePage(props: ResourcePageProps) {
               setPage(1);
             }}
             placeholder={props.searchPlaceholder ?? "Search title, details..."}
-            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-12 pl-10 text-base text-gray-900 sm:text-sm outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             aria-label={`Search ${plural()}`}
           />
           <Show when={query()}>
             <button
               type="button"
-              class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
               onClick={() => {
                 setQuery("");
@@ -429,7 +435,7 @@ export function ResourcePage(props: ResourcePageProps) {
               </div>
               <div>
                 <dt class={dtClass}>Last updated</dt>
-                <dd class="mt-1 text-gray-900 dark:text-white">{new Date(v().updatedAt).toLocaleString()}</dd>
+                <dd class="mt-1 text-gray-900 dark:text-white">{formatDate(v().updatedAt)}</dd>
               </div>
               <div>
                 <dt class={dtClass}>ID</dt>

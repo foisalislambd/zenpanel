@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import ThemeProvider from "@/components/theme/ThemeProvider.svelte";
   import HomePage from "@/pages/HomePage.svelte";
   import AdminRootLayout from "@/layouts/AdminRootLayout.svelte";
@@ -36,6 +37,33 @@
           ? "Page not found"
           : matchAdminNavItem(route.pathname)?.name;
     setDocumentTitle(title);
+  });
+
+  // On route change: reset scroll to top and move focus to the page heading.
+  let previousPath: string | null = null;
+  $effect(() => {
+    const path = route.pathname;
+    if (previousPath === null) {
+      previousPath = path;
+      return;
+    }
+    if (path === previousPath) return;
+    previousPath = path;
+    let cancelled = false;
+    void tick().then(() => {
+      if (cancelled) return;
+      document.getElementById("admin-main")?.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0 });
+      const heading = document.querySelector<HTMLElement>("main h1, h1");
+      const target = heading ?? document.getElementById("admin-main") ?? document.querySelector<HTMLElement>("main");
+      if (target) {
+        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   });
 </script>
 

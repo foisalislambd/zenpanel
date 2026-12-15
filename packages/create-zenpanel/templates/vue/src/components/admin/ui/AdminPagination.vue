@@ -27,10 +27,10 @@ const end = computed(() => Math.min(props.page * props.pageSize, props.total));
 const items = computed(() => pageWindow(props.page, props.pageCount));
 
 const button =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 min-w-10 items-center justify-center rounded-lg px-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 const idle =
   "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5";
-const active = "bg-brand-500 text-white shadow-sm shadow-brand-500/20";
+const active = "bg-brand-500 text-white";
 </script>
 
 <template>
@@ -50,7 +50,7 @@ const active = "bg-brand-500 text-white shadow-sm shadow-brand-500/20";
         <select
           :id="sizeId"
           :value="pageSize"
-          class="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+          class="h-10 rounded-lg border border-gray-200 bg-white px-2 text-base sm:text-sm text-gray-700 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
           @change="emit('pageSizeChange', Number(($event.target as HTMLSelectElement).value))"
         >
           <option v-for="size in ADMIN_PAGE_SIZE_OPTIONS" :key="size" :value="size">{{ size }}</option>
@@ -68,7 +68,7 @@ const active = "bg-brand-500 text-white shadow-sm shadow-brand-500/20";
         <ChevronLeft class="h-4 w-4" aria-hidden="true" />
       </button>
       <template v-for="(item, index) in items" :key="item === 'ellipsis' ? `e-${index}` : item">
-        <span v-if="item === 'ellipsis'" class="px-1 text-sm text-gray-400" aria-hidden="true">…</span>
+        <span v-if="item === 'ellipsis'" class="px-1 text-sm text-gray-500" aria-hidden="true">…</span>
         <button
           v-else
           type="button"

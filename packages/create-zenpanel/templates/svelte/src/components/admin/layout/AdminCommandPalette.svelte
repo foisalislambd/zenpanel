@@ -40,7 +40,7 @@
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       active = (activeIndex - 1 + count) % count;
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       const command = results[activeIndex];
       if (command) run(command);
@@ -49,7 +49,13 @@
 
   $effect(() => {
     const index = activeIndex;
-    void tick().then(() => document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: "nearest" }));
+    let cancelled = false;
+    void tick().then(() => {
+      if (!cancelled) document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: "nearest" });
+    });
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {
@@ -61,7 +67,7 @@
 
 <div use:portal class="admin-portal fixed inset-0 z-[60] flex items-start justify-center p-3 pt-[10vh] sm:p-4">
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="admin-overlay absolute inset-0 bg-gray-950/50 backdrop-blur-[2px]" aria-hidden="true" onclick={onClose}></div>
+  <div class="admin-overlay absolute inset-0 bg-gray-950/50" aria-hidden="true" onclick={onClose}></div>
   <div
     bind:this={panel}
     role="dialog"
@@ -71,12 +77,12 @@
     class="admin-dialog relative w-full max-w-xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl outline-none sm:mt-[12vh] sm:self-start dark:border-gray-800 dark:bg-gray-900"
   >
     <div class="flex items-center gap-3 border-b border-gray-200 px-4 dark:border-gray-800">
-      <Search class="h-5 w-5 shrink-0 text-gray-400" aria-hidden={true} />
+      <Search class="h-5 w-5 shrink-0 text-gray-500" aria-hidden={true} />
       <input
         bind:value={query}
         data-autofocus
         placeholder="Search pages and actions…"
-        class="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+        class="h-14 w-full bg-transparent text-base text-gray-900 placeholder:text-gray-500 focus:outline-none sm:text-sm dark:text-white"
         role="combobox"
         aria-expanded="true"
         aria-controls={listId}

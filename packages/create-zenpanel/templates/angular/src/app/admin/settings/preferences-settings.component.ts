@@ -52,7 +52,7 @@ const themes: { value: ThemePreference; label: string; icon: string }[] = [
               role="switch"
               [attr.aria-checked]="prefs()[n.id]"
               [attr.aria-labelledby]="'notify-' + n.id"
-              class="admin-switch"
+              class="admin-switch shrink-0"
               (click)="toggle(n.id)"
             ></button>
           </li>

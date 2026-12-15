@@ -8,6 +8,8 @@ import {
 } from "solid-js";
 
 export const CHAT_PANEL_WIDTH = 400;
+/** Chat pushes content only at xl+; below that it overlays. */
+export const CHAT_DESKTOP_BREAKPOINT = 1280;
 
 export type AdminChatMessage = {
   id: string;
@@ -54,7 +56,7 @@ function nextId() {
 }
 
 export function AdminChatPanelProvider(props: { children: JSX.Element }) {
-  const isDesktop = useIsDesktop();
+  const isDesktop = useIsDesktop(CHAT_DESKTOP_BREAKPOINT);
   const [isOpen, setIsOpen] = createSignal(false);
   const [messages, setMessages] = createSignal<AdminChatMessage[]>([]);
   const [isGenerating, setIsGenerating] = createSignal(false);

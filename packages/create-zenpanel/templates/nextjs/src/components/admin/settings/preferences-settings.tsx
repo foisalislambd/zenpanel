@@ -44,7 +44,7 @@ export function PreferencesSettings() {
     const next = { ...prefs, [id]: !prefs[id] };
     setStored(JSON.stringify(next));
     const item = NOTIFICATIONS.find((n) => n.id === id)!;
-    toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, duration: 2500 });
+    toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, description: "Preview only — no email will be sent.", duration: 2500 });
   }
 
   const themes = [
@@ -82,7 +82,7 @@ export function PreferencesSettings() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Notifications" description="Pick which emails you want to receive.">
+      <SettingsCard title="Notifications" description="Pick which emails you want to receive. Preview only until your API is connected.">
         <ul className="divide-y divide-gray-100 dark:divide-gray-800">
           {NOTIFICATIONS.map((n) => (
             <li key={n.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -98,7 +98,7 @@ export function PreferencesSettings() {
                 aria-checked={prefs[n.id]}
                 aria-labelledby={`notify-${n.id}`}
                 onClick={() => toggle(n.id)}
-                className="admin-switch"
+                className="admin-switch shrink-0"
               />
             </li>
           ))}

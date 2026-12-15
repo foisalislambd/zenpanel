@@ -29,20 +29,21 @@ const RANGES = [
   { days: 30, label: '30D' },
   { days: 90, label: '90D' },
 ] as const;
-const SERIES_END = new Date(2026, 8, 22);
-
 function seriesFor(source: ChartDataPoint[], days: number): ChartDataPoint[] {
   if (source.length === 0) return [];
+  // The series always ends today (never a fixed/stale end date).
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
   const points: ChartDataPoint[] = [];
   for (let ago = days - 1; ago >= 0; ago--) {
-    const date = new Date(SERIES_END);
-    date.setDate(SERIES_END.getDate() - ago);
+    const date = new Date(end);
+    date.setDate(end.getDate() - ago);
     const known = ago < source.length ? source[source.length - 1 - ago] : undefined;
     const seed = (date.getDate() * 17 + date.getMonth() * 13) % 97;
     points.push({
       label:
-        days <= 7 && known
-          ? known.label
+        days <= 7
+          ? date.toLocaleDateString(undefined, { weekday: 'short' })
           : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
       revenue: known?.revenue ?? 3200 + ((seed * 61) % 5400),
       orders: known?.orders ?? 2 + (seed % 8),
@@ -80,13 +81,20 @@ function showsLabel(index: number, count: number) {
 
       <div class="px-3 pt-3 pb-4 sm:px-5">
         @if (points.length > 0) {
-          <div class="relative w-full" [style.aspect-ratio]="width + ' / ' + height">
-            <svg
-              [attr.viewBox]="'0 0 ' + width + ' ' + height"
-              class="h-full w-full"
-              role="img"
-              [attr.aria-label]="chartSummary"
-            >
+          <div
+            class="relative w-full touch-pan-y rounded-lg"
+            [style.aspect-ratio]="width + ' / ' + height"
+            tabindex="0"
+            role="img"
+            [attr.aria-label]="ariaLabel"
+            (pointermove)="onPointer($event)"
+            (pointerdown)="onPointer($event)"
+            (pointerleave)="onPointerLeave($event)"
+            (keydown)="onKeyDown($event)"
+            (focus)="onFocus()"
+            (blur)="activeIndex = null"
+          >
+            <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" class="h-full w-full" aria-hidden="true">
               <defs>
                 <linearGradient id="revenue-area" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#465fff" stop-opacity="0.35" />
@@ -106,7 +114,7 @@ function showsLabel(index: number, count: number) {
                   [attr.x]="padLeft - 8"
                   [attr.y]="tick.y + 4"
                   text-anchor="end"
-                  fill="#98a2b3"
+                  fill="#667085"
                   font-size="11"
                 >
                   {{ tick.label }}
@@ -126,7 +134,7 @@ function showsLabel(index: number, count: number) {
                   <text
                     [attr.x]="point.x"
                     [attr.y]="height - 8"
-                    text-anchor="middle"
+                    [attr.text-anchor]="point.anchor"
                     fill="#667085"
                     font-size="11"
                   >
@@ -146,8 +154,30 @@ function showsLabel(index: number, count: number) {
                   </circle>
                 }
               }
+              @if (activePoint; as active) {
+                <circle
+                  [attr.cx]="active.x"
+                  [attr.cy]="active.y"
+                  r="5"
+                  fill="#465fff"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                />
+              }
             </svg>
+            @if (activePoint; as active) {
+              <div
+                class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white dark:bg-white dark:text-gray-900"
+                [style.left]="tooltipLeft"
+                [style.top]="'max(48px, ' + (active.y / height) * 100 + '%)'"
+                aria-hidden="true"
+              >
+                <span class="font-semibold">{{ active.label }}</span>
+                · {{ active.revenueLabel }} · {{ active.orders }} orders
+              </div>
+            }
           </div>
+          <p class="sr-only" aria-live="polite">{{ chartSummary }} · ending today</p>
         } @else {
           <div class="flex h-52 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             No revenue data yet
@@ -162,6 +192,7 @@ export class RevenueChartComponent {
   days: (typeof RANGES)[number]['days'] = 7;
   readonly ranges = RANGES;
   chartSummary = '';
+  activeIndex: number | null = null;
   width = WIDTH;
   height = HEIGHT;
   padLeft = PAD.l;
@@ -177,7 +208,62 @@ export class RevenueChartComponent {
     orders: number;
     showLabel: boolean;
     showDot: boolean;
+    anchor: 'start' | 'middle' | 'end';
   }> = [];
+
+  get activePoint() {
+    return this.activeIndex === null ? null : (this.points[this.activeIndex] ?? null);
+  }
+
+  /** Tooltip centre clamped inside the chart so edge points never clip. */
+  get tooltipLeft(): string {
+    const active = this.activePoint;
+    if (!active) return '50%';
+    const pct = (active.x / WIDTH) * 100;
+    return `clamp(64px, ${pct}%, calc(100% - 64px))`;
+  }
+
+  get ariaLabel(): string {
+    const active = this.activePoint;
+    const detail = active
+      ? ` Selected: ${active.label}, ${active.revenueLabel}, ${active.orders} orders.`
+      : '';
+    return `${this.chartSummary}, ending today.${detail} Use left and right arrow keys to inspect points.`;
+  }
+
+  onPointer(event: PointerEvent): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (rect.width === 0 || this.points.length === 0) return;
+    const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
+    let nearest = 0;
+    for (let i = 1; i < this.points.length; i++) {
+      if (Math.abs(this.points[i].x - x) < Math.abs(this.points[nearest].x - x)) nearest = i;
+    }
+    this.activeIndex = nearest;
+  }
+
+  onPointerLeave(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') this.activeIndex = null;
+  }
+
+  onFocus(): void {
+    if (this.activeIndex === null && this.points.length > 0) {
+      this.activeIndex = this.points.length - 1;
+    }
+  }
+
+  onKeyDown(event: KeyboardEvent): void {
+    if (this.points.length === 0) return;
+    const last = this.points.length - 1;
+    const current = this.activeIndex ?? last;
+    if (event.key === 'ArrowRight') this.activeIndex = Math.min(last, current + 1);
+    else if (event.key === 'ArrowLeft') this.activeIndex = Math.max(0, current - 1);
+    else if (event.key === 'Home') this.activeIndex = 0;
+    else if (event.key === 'End') this.activeIndex = last;
+    else if (event.key === 'Escape') this.activeIndex = null;
+    else return;
+    event.preventDefault();
+  }
 
   @Input({ required: true })
   set chartData(value: ChartDataPoint[]) {
@@ -187,18 +273,20 @@ export class RevenueChartComponent {
 
   selectDays(days: (typeof RANGES)[number]['days']): void {
     this.days = days;
+    this.activeIndex = null;
     this.rebuild();
   }
 
   rangeButtonClass(selected: boolean): string {
     const base =
-      'rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+      'inline-flex min-h-8 min-w-9 items-center justify-center rounded-md px-2.5 py-0.5 text-[11px] font-medium transition';
     return selected
-      ? `${base} bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white`
+      ? `${base} bg-white text-gray-900 dark:bg-gray-800 dark:text-white`
       : `${base} text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200`;
   }
 
   private rebuild(): void {
+    if (this.activeIndex !== null && this.activeIndex >= this.days) this.activeIndex = null;
     const series = seriesFor(this.data, this.days);
     if (series.length === 0) {
       this.chartSummary = '';
@@ -227,6 +315,7 @@ export class RevenueChartComponent {
         orders: point.orders,
         showLabel: showsLabel(index, series.length),
         showDot: series.length <= 14,
+        anchor: index === 0 ? 'start' : index === series.length - 1 ? 'end' : 'middle',
       };
     });
     let line = this.points.length ? `M ${this.points[0].x} ${this.points[0].y}` : '';

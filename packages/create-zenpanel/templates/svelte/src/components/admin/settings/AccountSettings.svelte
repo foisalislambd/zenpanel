@@ -6,6 +6,7 @@
   import { useAdminToast } from "@/lib/admin-toast.svelte";
   import { adminInputClass, adminInputErrorClass, fieldDescribedBy } from "@/lib/admin-ui";
   import { cn } from "@/lib/cn";
+  import { formatDateTime } from "@/lib/format";
 
   /** Profile details for the signed-in administrator. */
   const auth = useAdminAuth();
@@ -31,7 +32,7 @@
       return;
     }
     auth.updateProfile({ username: username.trim(), email: email.trim() });
-    toast({ title: "Profile updated", description: "Your account details were saved." });
+    toast({ variant: "info", title: "Preview only", description: "Profile updated in this preview session only." });
   }
 </script>
 
@@ -42,6 +43,7 @@
         <input
           id="settings-username"
           bind:value={username}
+          oninput={() => (errors = { ...errors, username: undefined })}
           autocomplete="username"
           aria-invalid={Boolean(errors.username)}
           aria-describedby={fieldDescribedBy("settings-username", errors.username)}
@@ -53,6 +55,7 @@
           id="settings-email"
           type="email"
           bind:value={email}
+          oninput={() => (errors = { ...errors, email: undefined })}
           autocomplete="email"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={fieldDescribedBy("settings-email", errors.email)}
@@ -68,7 +71,7 @@
       <div>
         <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Last login</dt>
         <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
-          {auth.admin?.lastLoginAt ? new Date(auth.admin.lastLoginAt).toLocaleString() : "-"}
+          {auth.admin?.lastLoginAt ? formatDateTime(auth.admin.lastLoginAt) : "-"}
         </dd>
       </div>
     </dl>

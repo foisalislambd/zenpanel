@@ -1,4 +1,16 @@
 /** ZenPanel Astro config - branding + navigation (matches Next.js admin.config) */
+
+/**
+ * Deployment base path ("" at domain root, e.g. "/panel" under a subpath).
+ * Astro injects it from `base` in astro.config.mjs via import.meta.env.
+ */
+export const BASE_PATH = (import.meta.env?.BASE_URL ?? "/").replace(/\/$/, "");
+
+/** Prefix an app-absolute path ("/admin/users") with the deployment base. */
+export function withBase(path) {
+  if (!path.startsWith("/") || path.startsWith("//")) return path;
+  return `${BASE_PATH}${path}`;
+}
 export const adminConfig = {
   brand: {
     name: "ZenPanel",
@@ -16,7 +28,7 @@ export const adminConfig = {
 };
 
 /** Admin routes - Astro pages under src/pages/admin/ */
-export const adminNavItems = [
+const navItems = [
   { name: "Dashboard", section: "Overview", href: "/admin", icon: "layout-dashboard" },
   {
     name: "Projects", section: "Work",
@@ -56,6 +68,9 @@ export const adminNavItems = [
   { name: "Users", section: "Account", href: "/admin/users", icon: "users" },
   { name: "Settings", section: "Account", href: "/admin/settings", icon: "settings" },
 ];
+
+/** Sidebar / palette navigation, base-prefixed for subpath deployments. */
+export const adminNavItems = navItems.map((item) => ({ ...item, href: withBase(item.href) }));
 
 export const DEMO_USERNAME = "admin";
 export const DEMO_PASSWORD = "admin";

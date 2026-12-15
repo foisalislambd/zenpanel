@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -22,12 +22,14 @@ function groupNavItems(items: AdminNavItem[]) {
 import { SidebarService } from '@/app/core/sidebar.service';
 import { isAdminNavActive, isExternalUrl, normalizePathname } from '@/app/core/admin-nav';
 import { IconComponent } from '@/app/shared/icon.component';
+import { activateDialog } from '@/app/lib/dialog';
 
 @Component({
   selector: 'app-admin-sidebar',
   imports: [RouterLink, IconComponent],
   template: `
     <aside
+      #asideRef
       class="fixed top-0 left-0 z-50 flex h-dvh flex-col border-r border-gray-200 bg-white transition-[width,transform] duration-300 ease-in-out lg:translate-x-0 dark:border-gray-800 dark:bg-gray-900"
       [class.translate-x-0]="sidebar.isMobileOpen()"
       [class.-translate-x-full]="!sidebar.isMobileOpen()"
@@ -40,8 +42,9 @@ import { IconComponent } from '@/app/shared/icon.component';
         <a
           routerLink="/admin"
           (click)="sidebar.closeMobileSidebar()"
-          class="flex min-w-0 flex-1 items-center gap-3"
+          class="flex min-h-10 min-w-0 flex-1 items-center gap-3"
           [class.justify-center]="!showLabels()"
+          [attr.aria-label]="!showLabels() ? brand.name + ' dashboard' : null"
         >
           <span
             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white"
@@ -59,8 +62,9 @@ import { IconComponent } from '@/app/shared/icon.component';
           <button
             type="button"
             (click)="sidebar.closeMobileSidebar()"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
             aria-label="Close menu"
+            data-autofocus
           >
             <app-icon name="x" [size]="20" />
           </button>
@@ -84,6 +88,7 @@ import { IconComponent } from '@/app/shared/icon.component';
                 [routerLink]="item.href"
                 (click)="sidebar.closeMobileSidebar()"
                 [title]="!showLabels() ? item.name : undefined"
+                [attr.aria-label]="!showLabels() ? item.name : null"
                 [attr.aria-current]="isActive(item.href) ? 'page' : null"
                 [class]="navLinkClass(item.href)"
               >
@@ -103,9 +108,10 @@ import { IconComponent } from '@/app/shared/icon.component';
             [href]="siteUrl"
             target="_blank"
             rel="noreferrer"
-            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8"
+            class="flex items-center gap-3 min-h-10 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8"
             [class.justify-center]="!showLabels()"
             [title]="!showLabels() ? 'View site' : undefined"
+            [attr.aria-label]="!showLabels() ? 'View site' : null"
           >
             <app-icon name="external-link" [size]="20" class="shrink-0" />
             @if (showLabels()) {
@@ -116,9 +122,10 @@ import { IconComponent } from '@/app/shared/icon.component';
           <a
             [routerLink]="siteUrl"
             (click)="sidebar.closeMobileSidebar()"
-            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8"
+            class="flex items-center gap-3 min-h-10 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8"
             [class.justify-center]="!showLabels()"
             [title]="!showLabels() ? 'View site' : undefined"
+            [attr.aria-label]="!showLabels() ? 'View site' : null"
           >
             <app-icon name="external-link" [size]="20" class="shrink-0" />
             @if (showLabels()) {
@@ -169,6 +176,19 @@ export class AdminSidebarComponent implements OnInit {
 
   readonly mobileClosed = computed(() => !this.sidebar.isDesktop() && !this.sidebar.isMobileOpen());
 
+  private readonly asideRef = viewChild<ElementRef<HTMLElement>>('asideRef');
+
+  constructor() {
+    // Mobile drawer is modal: trap focus inside, Escape closes, focus
+    // returns to the header menu button on close.
+    effect((onCleanup) => {
+      const aside = this.asideRef()?.nativeElement;
+      if (!aside || this.sidebar.isDesktop() || !this.sidebar.isMobileOpen()) return;
+      const release = activateDialog(aside, () => this.sidebar.closeMobileSidebar());
+      onCleanup(release);
+    });
+  }
+
   ngOnInit(): void {
     this.router.events
       .pipe(
@@ -192,9 +212,9 @@ export class AdminSidebarComponent implements OnInit {
 
   navLinkClass(href: string): string {
     const base =
-      'group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+      'group relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors';
     const state = this.isActive(href)
-      ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
+      ? 'bg-brand-500 text-white'
       : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/8';
     const layout = this.showLabels() ? '' : 'justify-center px-0';
     return `${base} ${state} ${layout}`;

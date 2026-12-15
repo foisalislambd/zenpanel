@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { safeInternalPath } from "@/lib/admin-nav";
 import { useAdminAuth } from "@/composables/use-admin-auth";
 import AdminLoading from "@/components/admin/ui/AdminLoading.vue";
 
 const auth = useAdminAuth();
+const route = useRoute();
 const router = useRouter();
 
 watch(
   () => auth.admin,
   (admin) => {
     if (!auth.loading && admin) {
-      router.replace("/admin");
+      void router.replace(safeInternalPath(route.query.next));
     }
   },
   { immediate: true },

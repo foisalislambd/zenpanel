@@ -9,7 +9,13 @@ const NOTIFICATIONS = [
 const DEFAULTS = { orders: true, messages: true, weekly: false, security: true };
 function readNotificationPrefs() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(NOTIFY_KEY) ?? "{}") };
+    const parsed = JSON.parse(localStorage.getItem(NOTIFY_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ...DEFAULTS };
+    const clean = { ...DEFAULTS };
+    for (const { id } of NOTIFICATIONS) {
+      if (typeof parsed[id] === "boolean") clean[id] = parsed[id];
+    }
+    return clean;
   } catch {
     return { ...DEFAULTS };
   }

@@ -46,7 +46,7 @@
             >
               {order.status}
             </span>
-            <span class="font-mono text-xs text-gray-400">{order.id}</span>
+            <span class="font-mono text-xs text-gray-500">{order.id}</span>
           </div>
         </li>
       {/each}

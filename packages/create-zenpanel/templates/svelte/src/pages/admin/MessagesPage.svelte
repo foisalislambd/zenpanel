@@ -15,6 +15,7 @@
   let activeId = $state<string | null>(null);
   let query = $state("");
   let draft = $state("");
+  let drafts = $state<Record<string, string>>({});
   let threadEnd = $state<HTMLDivElement | null>(null);
   let composer = $state<HTMLTextAreaElement | null>(null);
 
@@ -25,12 +26,19 @@
   $effect(() => {
     void activeId;
     void active?.messages.length;
-    void tick().then(() => threadEnd?.scrollIntoView({ block: "end" }));
+    let cancelled = false;
+    void tick().then(() => {
+      if (!cancelled) threadEnd?.scrollIntoView({ block: "end" });
+    });
+    return () => {
+      cancelled = true;
+    };
   });
 
   function openConversation(id: string) {
+    if (activeId) drafts = { ...drafts, [activeId]: draft };
     activeId = id;
-    draft = "";
+    draft = drafts[id] ?? "";
     store.items = store.items.map((c) => (c.id === id ? { ...c, unread: 0 } : c));
   }
 
@@ -48,12 +56,17 @@
         : c,
     );
     draft = "";
-    toast({ title: "Reply sent", description: `Your message to ${target.name} was delivered.` });
+    drafts = { ...drafts, [target.id]: "" };
+    toast({
+      variant: "info",
+      title: "Preview only",
+      description: `Reply added to this preview thread only - nothing was sent to ${target.name}.`,
+    });
     composer?.focus();
   }
 
   function onComposerKeyDown(e: KeyboardEvent) {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       send();
     }
@@ -76,13 +89,13 @@
           </p>
         </div>
         <div class="relative">
-          <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden={true} />
+          <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden={true} />
           <input
             type="search"
             bind:value={query}
             placeholder="Search messages…"
             aria-label="Search messages"
-            class="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-transparent dark:text-white"
+            class="h-10 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-transparent dark:text-white"
           />
         </div>
       </div>
@@ -162,9 +175,9 @@
         <header class="flex shrink-0 items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
           <button
             type="button"
-            class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-white/10"
             aria-label="Back to inbox"
-            onclick={() => (activeId = null)}
+            onclick={() => { if (activeId) drafts = { ...drafts, [activeId]: draft }; activeId = null; draft = ""; }}
           >
             <ArrowLeft class="h-5 w-5" aria-hidden={true} />
           </button>
@@ -205,15 +218,16 @@
               id="message-reply"
               bind:this={composer}
               bind:value={draft}
+              oninput={() => { if (activeId) drafts = { ...drafts, [activeId]: draft }; }}
               rows="1"
               placeholder="Reply to {active.name.split(' ')[0]}…"
-              class="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white"
+              class="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none dark:text-white"
               onkeydown={onComposerKeyDown}
             ></textarea>
             <button
               type="submit"
               disabled={!draft.trim()}
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Send reply"
             >
               <SendHorizontal class="h-4 w-4" aria-hidden={true} />
