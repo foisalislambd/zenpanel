@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Download, Inbox, Search, SearchX, X } from "lucide-vue-next";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader.vue";
@@ -71,7 +71,7 @@ const statusFilter = ref<ResourceStatusFilter>("all");
 const sort = ref<SortState<ResourceSortKey>>({ key: "updatedAt", direction: "desc" });
 const page = ref(1);
 const pageSize = ref(ADMIN_PAGE_SIZE);
-const editing = ref<AdminResource | "new" | null>(route.query.new === "1" ? "new" : null);
+const editing = ref<AdminResource | "new" | null>(null);
 const viewing = ref<AdminResource | null>(null);
 const deleting = ref<AdminResource | null>(null);
 
@@ -94,6 +94,19 @@ function clearFilters() {
   page.value = 1;
 }
 
+// Same-page ?new=1 (e.g. quick action while already here) opens the editor,
+// then the param is stripped so refresh/back does not reopen it.
+watch(
+  () => route.query.new,
+  (value) => {
+    if (value !== "1") return;
+    editing.value = "new";
+    const { new: _omit, ...rest } = route.query;
+    void router.replace({ query: rest });
+  },
+  { immediate: true },
+);
+
 function closeEditor() {
   editing.value = null;
   if (route.query.new !== undefined) {
@@ -110,8 +123,8 @@ async function handleSave(input: ResourceInput) {
         ? await props.onCreate(input)
         : { id: previewId(label.value.slice(0, 3)), updatedAt: new Date().toISOString(), ...input };
       items.value = [created, ...items.value];
-      statusFilter.value = "all";
-      page.value = 1;
+      // Clear search/filters so the new item is actually visible.
+      clearFilters();
       toast({ title: `${capitalize(label.value)} created`, description: `“${created.title}” was added.` });
     } else if (target) {
       const updated = props.onUpdate
@@ -182,19 +195,19 @@ function openDelete(item: AdminResource) {
 
     <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div class="relative w-full max-w-md">
-        <Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+        <Search class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
         <input
           v-model="query"
           type="search"
           :placeholder="searchPlaceholder"
-          class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+          class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-12 pl-10 text-base sm:text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
           :aria-label="`Search ${plural}`"
           @input="page = 1"
         />
         <button
           v-if="query"
           type="button"
-          class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+          class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
           aria-label="Clear search"
           @click="
             query = '';
@@ -219,7 +232,7 @@ function openDelete(item: AdminResource) {
 
     <div class="admin-card w-full overflow-hidden">
       <div v-if="filtered.length === 0" class="flex flex-col items-center px-6 py-16 text-center">
-        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-500">
           <Inbox v-if="items.length === 0" class="h-6 w-6" aria-hidden="true" />
           <SearchX v-else class="h-6 w-6" aria-hidden="true" />
         </span>

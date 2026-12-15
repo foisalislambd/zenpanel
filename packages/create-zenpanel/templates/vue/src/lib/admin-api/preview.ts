@@ -1,5 +1,5 @@
 import { delay } from "@/lib/delay";
-import { adminBlogPosts, adminNewsletter, adminProjects } from "@/lib/admin-data/resources";
+import { adminBlogPosts, adminCategories, adminNewsletter, adminProducts, adminProjects, adminServiceOrders, adminServices } from "@/lib/admin-data/resources";
 import { adminConversations } from "@/lib/admin-data/messages";
 import type {
   ActivityItem,
@@ -21,22 +21,53 @@ function daysAgo(days: number, hour = 12) {
 
 /**
  * Dashboard preview sample data.
- * Content counts are derived from the same sample lists the resource pages use,
- * so the dashboard never disagrees with the page you click through to.
+ * Headline totals are sample business metrics (provider counts sum to
+ * totalUsers); revenue/orders are derived from the chart series below.
  */
+/**
+ * Revenue/orders totals derived from the same dated sample series the
+ * chart renders (known last 7 days + deterministic seed before that), so
+ * the stat cards always match the 7D/30D chart summaries.
+ */
+function samplePoint(ago: number) {
+  const knownRevenue = [4200, 5800, 3900, 7200, 6100, 8400, 7650];
+  const knownOrders = [4, 6, 3, 8, 5, 9, 7];
+  if (ago < knownRevenue.length) {
+    const i = knownRevenue.length - 1 - ago;
+    return { revenue: knownRevenue[i], orders: knownOrders[i] };
+  }
+  const date = new Date();
+  date.setDate(date.getDate() - ago);
+  const seed = (date.getDate() * 17 + date.getMonth() * 13) % 97;
+  return { revenue: 3200 + ((seed * 61) % 5400), orders: 2 + (seed % 8) };
+}
+function sampleSum(fromAgo: number, toAgo: number, key: "revenue" | "orders") {
+  let total = 0;
+  for (let ago = fromAgo; ago < toAgo; ago++) total += samplePoint(ago)[key];
+  return total;
+}
+function sampleChange(current: number, previous: number) {
+  if (previous <= 0) return 0;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
 const demoStats: DashboardStats = {
   totalUsers: 2847,
   usersByProvider: { email: 1420, google: 890, apple: 312, discord: 225 },
   newUsersLast7Days: 186,
   totalAdmins: 4,
-  totalRevenue: 48250,
-  revenueChangePercent: 12.4,
-  newOrdersLast7Days: 42,
-  ordersChangePercent: 8.2,
+  totalRevenue: sampleSum(0, 30, "revenue"),
+  revenueChangePercent: sampleChange(sampleSum(0, 30, "revenue"), sampleSum(30, 60, "revenue")),
+  newOrdersLast7Days: sampleSum(0, 7, "orders"),
+  ordersChangePercent: sampleChange(sampleSum(0, 7, "orders"), sampleSum(7, 14, "orders")),
   unreadMessages: adminConversations.filter((c) => c.unread > 0).length,
   totalProjects: adminProjects.length,
   newsletterSubscribers: adminNewsletter.filter((s) => s.status === "published").length,
   publishedPosts: adminBlogPosts.filter((p) => p.status === "published").length,
+  totalServices: adminServices.length,
+  totalProducts: adminProducts.length,
+  totalCategories: adminCategories.length,
+  totalServiceOrders: adminServiceOrders.length,
 };
 
 const demoUsers: PortalUserRow[] = [
@@ -50,7 +81,7 @@ const demoUsers: PortalUserRow[] = [
     phone: "+1 415 555 0182",
     status: "active",
     emailVerified: true,
-    lastIp: "104.28.41.12",
+    lastIp: "192.0.2.11",
   },
   {
     id: "u-2",
@@ -62,7 +93,7 @@ const demoUsers: PortalUserRow[] = [
     phone: "+65 8123 4567",
     status: "active",
     emailVerified: false,
-    lastIp: "103.25.88.41",
+    lastIp: "192.0.2.12",
   },
   {
     id: "u-3",
@@ -74,7 +105,7 @@ const demoUsers: PortalUserRow[] = [
     phone: null,
     status: "active",
     emailVerified: true,
-    lastIp: "88.12.203.55",
+    lastIp: "192.0.2.13",
   },
   {
     id: "u-4",
@@ -86,7 +117,7 @@ const demoUsers: PortalUserRow[] = [
     phone: "+353 87 123 4567",
     status: "banned",
     emailVerified: true,
-    lastIp: "78.153.201.9",
+    lastIp: "192.0.2.14",
   },
   {
     id: "u-5",
@@ -98,19 +129,19 @@ const demoUsers: PortalUserRow[] = [
     phone: "+91 98765 43210",
     status: "active",
     emailVerified: true,
-    lastIp: "49.36.112.88",
+    lastIp: "192.0.2.15",
   },
   {
     id: "u-6",
-    name: "foisal",
-    email: "ifoisal463@gmail.com",
+    name: "Alex Morgan",
+    email: "alex.morgan@example.com",
     authProvider: "email",
-    createdAt: "2026-07-20T10:00:00.000Z",
-    country: null,
+    createdAt: daysAgo(5, 10),
+    country: "Canada",
     phone: null,
     status: "active",
     emailVerified: false,
-    lastIp: "103.112.45.19",
+    lastIp: "192.0.2.16",
   },
 ];
 

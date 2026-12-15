@@ -15,7 +15,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,12 +42,16 @@ Examples:
   process.exit(exitCode);
 }
 
+// Never shell:true with user-supplied args (injection via script names /
+// forwarded flags). On Windows npm is a .cmd shim, so spawn it directly.
+const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
+
 function run(command, args, cwd) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, {
       cwd,
       stdio: "inherit",
-      shell: process.platform === "win32",
+      shell: false,
       env: process.env,
     });
     child.on("error", reject);
@@ -61,10 +65,28 @@ function run(command, args, cwd) {
   });
 }
 
+function installArgs(cwd) {
+  // Reproducible installs when a lockfile exists.
+  return existsSync(join(cwd, "package-lock.json")) ? ["ci"] : ["install"];
+}
+
 async function ensureInstalled(cwd) {
-  if (existsSync(join(cwd, "node_modules"))) return;
-  console.log(`→ Installing dependencies in ${cwd}…`);
-  const code = await run("npm", ["install"], cwd);
+  const marker = join(cwd, "node_modules", ".package-lock.json");
+  let stale = !existsSync(join(cwd, "node_modules")) || !existsSync(marker);
+  if (!stale) {
+    const markerTime = statSync(marker).mtimeMs;
+    for (const file of ["package.json", "package-lock.json"]) {
+      const full = join(cwd, file);
+      if (existsSync(full) && statSync(full).mtimeMs > markerTime) {
+        stale = true;
+        break;
+      }
+    }
+  }
+  if (!stale) return;
+  const args = installArgs(cwd);
+  console.log(`→ Installing dependencies in ${cwd} (npm ${args[0]})…`);
+  const code = await run(NPM, args, cwd);
   if (code !== 0) process.exit(code);
 }
 
@@ -100,8 +122,14 @@ async function main() {
     scriptArgs = after[0] === "--" ? after.slice(1) : after;
   }
 
-  if (script === "install" || script === "i") {
-    const code = await run("npm", ["install", ...scriptArgs], cwd);
+  if (!/^[A-Za-z0-9][A-Za-z0-9:_-]*$/.test(script)) {
+    console.error(`Invalid script name "${script}".`);
+    process.exit(1);
+  }
+
+  if (script === "install" || script === "i" || script === "ci") {
+    const base = script === "ci" ? ["ci"] : installArgs(cwd);
+    const code = await run(NPM, [...base, ...scriptArgs], cwd);
     process.exit(code);
   }
 
@@ -113,7 +141,7 @@ async function main() {
     scriptArgs.length > 0
       ? ["run", script, "--", ...scriptArgs]
       : ["run", script];
-  const code = await run("npm", npmArgs, cwd);
+  const code = await run(NPM, npmArgs, cwd);
   process.exit(code);
 }
 

@@ -21,7 +21,7 @@ const icon = computed(() => (!props.active ? ChevronsUpDown : props.direction ==
       type="button"
       :class="
         cn(
-          '-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium tracking-wide uppercase transition-colors hover:text-gray-900 dark:hover:text-white',
+          '-mx-1.5 inline-flex min-h-10 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium tracking-wide uppercase transition-colors hover:text-gray-900 dark:hover:text-white',
           active ? 'text-gray-900 dark:text-white' : 'text-gray-500',
         )
       "

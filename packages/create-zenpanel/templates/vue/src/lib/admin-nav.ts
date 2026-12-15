@@ -30,3 +30,11 @@ export function isAdminNavActive(pathname: string, href: string) {
 export function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
+
+/** Validate a `?next=` return target: internal paths only (no `//host`, no scheme). */
+export function safeInternalPath(value: unknown, fallback = "/admin"): string {
+  if (typeof value !== "string") return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  if (value === "/admin/login" || value.startsWith("/admin/login?")) return fallback;
+  return value;
+}

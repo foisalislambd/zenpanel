@@ -25,9 +25,9 @@ const emit = defineEmits<{ change: [value: T] }>();
       :aria-pressed="value === option.value"
       :class="
         cn(
-          'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+          'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
           value === option.value
-            ? 'bg-brand-500 text-white shadow-sm shadow-brand-500/20'
+            ? 'bg-brand-500 text-white'
             : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5',
         )
       "

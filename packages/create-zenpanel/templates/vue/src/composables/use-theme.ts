@@ -63,17 +63,16 @@ export function provideTheme(options?: {
   enableSystem?: boolean;
   disableTransitionOnChange?: boolean;
 }) {
-  const defaultTheme = options?.defaultTheme ?? "light";
+  const defaultTheme = options?.defaultTheme ?? "system";
   const enableSystem = options?.enableSystem ?? true;
   const disableTransition = options?.disableTransitionOnChange ?? false;
 
-  const theme = ref<Theme>(defaultTheme);
-  const systemTheme = ref<ResolvedTheme>("light");
+  // Read storage/system synchronously so the first render matches the
+  // pre-paint inline script in index.html (no theme flash).
+  const theme = ref<Theme>(readStoredTheme(defaultTheme));
+  const systemTheme = ref<ResolvedTheme>(getSystemTheme());
 
   onMounted(() => {
-    theme.value = readStoredTheme(defaultTheme);
-    systemTheme.value = getSystemTheme();
-
     if (!enableSystem) return;
 
     const mq = window.matchMedia("(prefers-color-scheme: dark)");

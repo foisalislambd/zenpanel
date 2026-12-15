@@ -104,8 +104,22 @@ export const router = createRouter({
   ],
 });
 
-/** "Users · ZenPanel" - explicit `meta.title` wins, else the matching nav item. */
-router.afterEach((to) => {
+/** "Users · <brand>" - explicit `meta.title` wins, else the matching nav item. */
+router.afterEach((to, from) => {
   const title = typeof to.meta.title === "string" ? to.meta.title : matchAdminNavItem(to.path)?.name;
   setDocumentTitle(title);
+
+  // Scroll to top and move focus to the page on real navigations
+  // (query-only changes like ?tab= / ?new= keep scroll and focus).
+  if (from.matched.length === 0 || to.path === from.path) return;
+  requestAnimationFrame(() => {
+    const main = document.getElementById("admin-main");
+    if (main) main.scrollTop = 0;
+    window.scrollTo(0, 0);
+    const target = main ?? document.querySelector<HTMLElement>("h1");
+    if (target) {
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
+  });
 });
