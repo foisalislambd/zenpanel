@@ -31,6 +31,7 @@ export function ResourceEditor(props: Props) {
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (saving()) return;
     const next = validateResource(
       { title: title(), meta: meta() },
       { titleLabel: props.titleLabel, metaLabel: props.metaLabel, titleIsEmail: props.titleIsEmail },
@@ -73,7 +74,7 @@ export function ResourceEditor(props: Props) {
           <input
             id={`${formId()}-title`}
             value={title()}
-            onInput={(e) => setTitle(e.currentTarget.value)}
+            onInput={(e) => { setTitle(e.currentTarget.value); setErrors((p) => ({ ...p, title: undefined })); }}
             data-autofocus
             aria-invalid={Boolean(errors().title)}
             aria-describedby={fieldDescribedBy(`${formId()}-title`, errors().title)}
@@ -108,7 +109,7 @@ export function ResourceEditor(props: Props) {
           <input
             id={`${formId()}-meta`}
             value={meta()}
-            onInput={(e) => setMeta(e.currentTarget.value)}
+            onInput={(e) => { setMeta(e.currentTarget.value); setErrors((p) => ({ ...p, meta: undefined })); }}
             aria-invalid={Boolean(errors().meta)}
             aria-describedby={fieldDescribedBy(`${formId()}-meta`, errors().meta, "hint")}
             class={cn(adminInputClass, errors().meta && adminInputErrorClass)}

@@ -1,17 +1,23 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { useAdminAuth } from "@/context/admin-auth-context.svelte";
-  import { navigate } from "@/lib/router.svelte";
+  import { navigate, usePathname } from "@/lib/router.svelte";
   import AdminLoading from "@/components/admin/ui/AdminLoading.svelte";
 
   type Props = { children?: Snippet };
   let { children }: Props = $props();
 
   const auth = useAdminAuth();
+  const location = usePathname();
 
   $effect(() => {
     if (!auth.loading && !auth.admin) {
-      navigate("/admin/login", { replace: true });
+      const next = `${location.current}${location.search}`;
+      const target =
+        next && next !== "/admin"
+          ? `/admin/login?next=${encodeURIComponent(next)}`
+          : "/admin/login";
+      navigate(target, { replace: true });
     }
   });
 </script>

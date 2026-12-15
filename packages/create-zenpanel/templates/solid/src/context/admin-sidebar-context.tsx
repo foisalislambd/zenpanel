@@ -4,7 +4,6 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  onCleanup,
   useContext,
   type Accessor,
   type JSX,
@@ -50,12 +49,8 @@ export function AdminSidebarProvider(props: { children: JSX.Element }) {
     }
   });
 
-  createEffect(() => {
-    document.body.style.overflow = effectiveMobileOpen() ? "hidden" : "";
-  });
-  onCleanup(() => {
-    document.body.style.overflow = "";
-  });
+  // Body scroll lock is owned by the mobile drawer's focus trap
+  // (activateDialog in AdminSidebar), so nested dialogs restore correctly.
 
   const toggleSidebar = () => setIsExpanded((v) => !v);
   const toggleMobileSidebar = () => setIsMobileOpen((v) => !v);

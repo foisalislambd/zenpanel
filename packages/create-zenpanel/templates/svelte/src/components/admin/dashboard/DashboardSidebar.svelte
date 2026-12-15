@@ -51,9 +51,9 @@
         <li>
           <RouterLink
             href={link.href}
-            class="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
+            class="flex min-h-10 items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.02]"
           >
-            <Icon class="h-4 w-4 shrink-0 text-gray-400" />
+            <Icon class="h-4 w-4 shrink-0 text-gray-500" />
             <span class="min-w-0 flex-1">{link.name}</span>
             <ChevronRight class="h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600" />
           </RouterLink>
@@ -66,13 +66,13 @@
     <DashboardSectionHeader title="Users by provider" />
     <div class="space-y-3.5 px-5 py-4">
       {#each providers as [provider, count] (provider)}
-        {@const pct = totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0}
+        {@const pct = Math.min(100, Math.max(0, totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0))}
         <div>
           <div class="mb-1 flex items-center justify-between text-sm">
             <span class="capitalize text-gray-600 dark:text-gray-400">{provider}</span>
             <span class="font-medium tabular-nums text-gray-900 dark:text-white">
               {count.toLocaleString()}
-              <span class="ml-1 text-xs font-normal text-gray-400">{pct}%</span>
+              <span class="ml-1 text-xs font-normal text-gray-500">{pct}%</span>
             </span>
           </div>
           <div class="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">

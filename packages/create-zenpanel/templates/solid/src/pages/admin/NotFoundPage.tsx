@@ -1,11 +1,18 @@
-import { A, useLocation } from "@solidjs/router";
+import { A, useLocation, useNavigate } from "@solidjs/router";
 import { ArrowLeft, Compass, LayoutDashboard } from "lucide-solid";
 import { Show } from "solid-js";
 
 /** 404 page - `admin` renders inside the dashboard shell. */
 export default function NotFoundPage(props: { variant?: "admin" | "page" }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const inAdmin = () => props.variant === "admin";
+
+  function goBack() {
+    // Direct visit / new tab: no in-app history to return to.
+    if (window.history.length > 1) window.history.back();
+    else navigate(inAdmin() ? "/admin" : "/", { replace: true });
+  }
 
   const body = () => (
     <div class="mx-auto flex max-w-md flex-col items-center text-center">
@@ -24,7 +31,7 @@ export default function NotFoundPage(props: { variant?: "admin" | "page" }) {
         . It may have been moved, or the link is incorrect.
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <button type="button" class="admin-btn admin-btn-secondary" onClick={() => history.back()}>
+        <button type="button" class="admin-btn admin-btn-secondary" onClick={goBack}>
           <ArrowLeft class="h-4 w-4" aria-hidden />
           Go back
         </button>

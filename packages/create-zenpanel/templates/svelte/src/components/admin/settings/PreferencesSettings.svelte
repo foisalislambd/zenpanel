@@ -21,7 +21,7 @@
     prefs = next;
     writeNotificationPrefs(next);
     const item = NOTIFICATIONS.find((n) => n.id === id)!;
-    toast({ variant: "info", title: `${item.label} ${next[id] ? "on" : "off"}`, duration: 2500 });
+    toast({ variant: "info", title: "Preview only", description: `${item.label} ${next[id] ? "on" : "off"} - saved on this device only, no email will be sent.`, duration: 4000 });
   }
 </script>
 
@@ -62,7 +62,7 @@
             role="switch"
             aria-checked={prefs[n.id]}
             aria-labelledby="notify-{n.id}"
-            class="admin-switch"
+            class="admin-switch shrink-0"
             onclick={() => toggle(n.id)}
           ></button>
         </li>

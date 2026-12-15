@@ -26,7 +26,10 @@ export function SecuritySettings() {
       return;
     }
     setValues({ current: "", next: "", confirm: "" });
-    toast({ title: "Password updated", description: "Use your new password next time you sign in." });
+    toast({
+      title: "Password updated (preview)",
+      description: "Preview only — no password was changed. Connect your API to enable this.",
+    });
   }
 
   const field = (key: Key, label: string, hint?: string) => (
@@ -38,6 +41,7 @@ export function SecuritySettings() {
         onInput={(e) => {
           const value = e.currentTarget.value;
           setValues((v) => ({ ...v, [key]: value }));
+          setErrors((prev) => ({ ...prev, [key]: undefined }));
         }}
         autocomplete={key === "current" ? "current-password" : "new-password"}
         aria-invalid={Boolean(errors()[key])}
@@ -50,7 +54,7 @@ export function SecuritySettings() {
   return (
     <SettingsCard
       title="Password"
-      description="Choose a strong password you don't use elsewhere."
+      description="Choose a strong password you don't use elsewhere. Preview only until you connect your API."
       onSubmit={submit}
       footer={
         <button type="submit" class="admin-btn admin-btn-primary">
@@ -65,7 +69,7 @@ export function SecuritySettings() {
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
         onClick={() => setShow((s) => !s)}
       >
         <Show when={show()} fallback={<Eye class="h-4 w-4" aria-hidden />}>

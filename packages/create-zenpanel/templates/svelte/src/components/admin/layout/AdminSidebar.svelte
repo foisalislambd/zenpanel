@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from "svelte";
+  import { activateDialog } from "@/lib/dialog";
   import { adminConfig, adminNavItems } from "@/config/admin.config";
   import {
     SIDEBAR_WIDTH_COLLAPSED,
@@ -22,6 +24,27 @@
   const desktopWidth = $derived(sidebar.isExpanded ? SIDEBAR_WIDTH_EXPANDED : SIDEBAR_WIDTH_COLLAPSED);
   const mobileClosed = $derived(!sidebar.isDesktop && !sidebar.isMobileOpen);
   const { brand } = adminConfig;
+  let asideRef = $state<HTMLElement | null>(null);
+
+  // Mobile drawer is modal: trap focus inside, Escape closes, focus returns to trigger.
+  $effect(() => {
+    if (sidebar.isDesktop || !sidebar.isMobileOpen || !asideRef) return;
+    let cancelled = false;
+    let release: (() => void) | null = null;
+    const el = asideRef;
+    void tick().then(() => {
+      if (cancelled || !el.isConnected) return;
+      release = activateDialog(
+        el,
+        () => sidebar.closeMobileSidebar(),
+        el.querySelector<HTMLElement>('[aria-label="Close menu"]'),
+      );
+    });
+    return () => {
+      cancelled = true;
+      release?.();
+    };
+  });
   const siteUrl = brand.siteUrl || "/";
 
   const navGroups = adminNavItems.reduce<{ section: string; items: typeof adminNavItems }[]>(
@@ -36,7 +59,12 @@
   );
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <aside
+  bind:this={asideRef}
+  tabindex={!sidebar.isDesktop && sidebar.isMobileOpen ? -1 : undefined}
+  role={!sidebar.isDesktop && sidebar.isMobileOpen ? "dialog" : undefined}
+  aria-modal={!sidebar.isDesktop && sidebar.isMobileOpen ? true : undefined}
   style:width={sidebar.isDesktop ? `${desktopWidth}px` : `${Math.min(320, SIDEBAR_WIDTH_EXPANDED)}px`}
   class="fixed top-0 left-0 z-50 flex h-dvh flex-col border-r border-gray-200 bg-white transition-[width,transform] duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900 {sidebar.isMobileOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0"
   aria-label="Admin navigation"
@@ -47,7 +75,8 @@
     <RouterLink
       href="/admin"
       onclick={() => sidebar.closeMobileSidebar()}
-      class="flex min-w-0 flex-1 items-center gap-2 {!showLabels ? 'justify-center' : ''}"
+      aria-label={!showLabels ? brand.name : undefined}
+      class="flex min-h-10 min-w-0 flex-1 items-center gap-2 {!showLabels ? 'justify-center' : ''}"
     >
       <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">
         {brand.letter}
@@ -64,7 +93,7 @@
       <button
         type="button"
         onclick={() => sidebar.closeMobileSidebar()}
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
         aria-label="Close menu"
       >
         <X class="h-5 w-5" aria-hidden={true} />
@@ -89,8 +118,9 @@
         href={item.href}
         onclick={() => sidebar.closeMobileSidebar()}
         title={!showLabels ? item.name : undefined}
+        aria-label={!showLabels ? item.name : undefined}
         aria-current={active ? "page" : undefined}
-        class="group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 {active ? 'bg-brand-500 text-white shadow-sm shadow-brand-500/20' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/8'} {!showLabels ? 'justify-center px-0' : ''}"
+        class="group relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 {active ? 'bg-brand-500 text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/8'} {!showLabels ? 'justify-center px-0' : ''}"
       >
         <Icon
           aria-hidden={true}
@@ -111,8 +141,9 @@
         href={siteUrl}
         target="_blank"
         rel="noreferrer"
-        class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 {!showLabels ? 'justify-center' : ''}"
+        class="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 {!showLabels ? 'justify-center' : ''}"
         title={!showLabels ? "View site" : undefined}
+        aria-label={!showLabels ? "View site" : undefined}
       >
         <ExternalLink class="h-5 w-5 shrink-0" aria-hidden={true} />
         {#if showLabels}
@@ -123,8 +154,9 @@
       <RouterLink
         href={siteUrl}
         onclick={() => sidebar.closeMobileSidebar()}
-        class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 {!showLabels ? 'justify-center' : ''}"
+        class="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/8 {!showLabels ? 'justify-center' : ''}"
         title={!showLabels ? "View site" : undefined}
+        aria-label={!showLabels ? "View site" : undefined}
       >
         <ExternalLink class="h-5 w-5 shrink-0" aria-hidden={true} />
         {#if showLabels}
@@ -137,7 +169,7 @@
       <button
         type="button"
         onclick={() => sidebar.toggleSidebar()}
-        class="mt-2 flex w-full items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5 {!showLabels ? 'justify-center' : ''}"
+        class="mt-2 flex min-h-10 w-full items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5 {!showLabels ? 'justify-center' : ''}"
         aria-label={sidebar.isExpanded ? "Collapse sidebar" : "Expand sidebar"}
         aria-expanded={sidebar.isExpanded}
         title={sidebar.isExpanded ? undefined : "Expand sidebar"}

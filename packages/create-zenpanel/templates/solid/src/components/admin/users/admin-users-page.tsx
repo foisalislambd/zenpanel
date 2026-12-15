@@ -27,7 +27,7 @@ import { ADMIN_PAGE_SIZE, slicePage } from "@/lib/pagination";
 import { downloadCsv, nextSort, type SortState } from "@/lib/sort";
 import { useSearchParams } from "@solidjs/router";
 import { Ban, Download, Search, SearchX, ShieldCheck, X } from "lucide-solid";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 
 export type { UserInput };
 
@@ -62,7 +62,15 @@ export function AdminUsersPage(props: AdminUsersPageProps) {
   const [page, setPage] = createSignal(1);
   const [pageSize, setPageSize] = createSignal(ADMIN_PAGE_SIZE);
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
-  const [editing, setEditing] = createSignal<PortalUserRow | "new" | null>(searchParams.new === "1" ? "new" : null);
+  const [editing, setEditing] = createSignal<PortalUserRow | "new" | null>(null);
+
+  // Reactive ?new=1 (command palette on the same page); strip after opening.
+  createEffect(() => {
+    if (searchParams.new === "1") {
+      setEditing("new");
+      setSearchParams({ new: undefined }, { replace: true });
+    }
+  });
   const [deleting, setDeleting] = createSignal<PortalUserRow | null>(null);
   const [banning, setBanning] = createSignal<PortalUserRow | null>(null);
 
@@ -85,7 +93,7 @@ export function AdminUsersPage(props: AdminUsersPageProps) {
     { label: "Phone", value: dash(user.phone) },
     { label: "Email verified", value: user.emailVerified ? "Yes" : "No" },
     { label: "Last IP", value: dash(user.lastIp) },
-    { label: "Joined", value: new Date(user.createdAt).toLocaleString() },
+    { label: "Joined", value: formatDate(user.createdAt) },
     { label: "User ID", value: user.id },
   ];
 
@@ -118,8 +126,15 @@ export function AdminUsersPage(props: AdminUsersPageProps) {
               ...input,
             };
         setUsers((list) => [created, ...list]);
-        setPage(1);
-        toast({ title: "User invited", description: `An invitation was sent to ${created.email}.` });
+        clearFilters(); // new row must be visible, not hidden by search/filter
+        if (props.onCreate) {
+          toast({ title: "User invited", description: `An invitation was sent to ${created.email}.` });
+        } else {
+          toast({
+            title: "User added (preview)",
+            description: `Preview only — no invitation email was sent to ${created.email}.`,
+          });
+        }
       } else if (target) {
         const updated = props.onUpdate ? await props.onUpdate(target, input) : { ...target, ...input };
         setUsers((list) => list.map((u) => (u.id === target.id ? updated : u)));
@@ -216,13 +231,13 @@ export function AdminUsersPage(props: AdminUsersPageProps) {
               setPage(1);
             }}
             placeholder="Search name, email, phone, IP..."
-            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-10 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
+            class="h-11 w-full rounded-xl border border-gray-200 bg-white pr-12 pl-10 text-base text-gray-900 sm:text-sm outline-none placeholder:text-gray-500 focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-transparent dark:text-white dark:placeholder:text-gray-500 [&::-webkit-search-cancel-button]:hidden"
             aria-label="Search users"
           />
           <Show when={query()}>
             <button
               type="button"
-              class="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
+              class="absolute top-1/2 right-0.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10"
               aria-label="Clear search"
               onClick={() => {
                 setQuery("");
@@ -404,10 +419,24 @@ export function AdminUsersPage(props: AdminUsersPageProps) {
           <Show when={selected()}>
             {(current) => (
               <>
-                <button type="button" class="admin-btn admin-btn-danger-ghost" onClick={() => setDeleting(current())}>
+                <button
+                  type="button"
+                  class="admin-btn admin-btn-danger-ghost"
+                  onClick={() => {
+                    setDeleting(current());
+                    setSelectedId(null);
+                  }}
+                >
                   Delete
                 </button>
-                <button type="button" class="admin-btn admin-btn-secondary" onClick={() => setBanning(current())}>
+                <button
+                  type="button"
+                  class="admin-btn admin-btn-secondary"
+                  onClick={() => {
+                    setBanning(current());
+                    setSelectedId(null);
+                  }}
+                >
                   <Show
                     when={current().status === "banned"}
                     fallback={
@@ -462,6 +491,7 @@ export function AdminUsersPage(props: AdminUsersPageProps) {
         {(target) => (
           <UserEditor
             user={target === "new" ? null : target}
+            preview={!props.onCreate}
             existingEmails={existingEmails()}
             onCancel={closeEditor}
             onSave={handleSave}

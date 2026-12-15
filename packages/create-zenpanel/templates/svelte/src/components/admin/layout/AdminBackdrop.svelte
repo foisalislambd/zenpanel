@@ -2,26 +2,13 @@
   import { useAdminSidebar } from "@/context/admin-sidebar-context.svelte";
 
   const sidebar = useAdminSidebar();
-
-  $effect(() => {
-    if (!sidebar.isMobileOpen || sidebar.isDesktop) return;
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        sidebar.closeMobileSidebar();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  });
 </script>
 
 {#if sidebar.isMobileOpen && !sidebar.isDesktop}
-  <button
-    type="button"
-    class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-[2px] lg:hidden"
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div
+    class="fixed inset-0 z-40 bg-gray-900/60 lg:hidden"
     onclick={() => sidebar.closeMobileSidebar()}
-    aria-label="Close navigation"
-  ></button>
+    aria-hidden="true"
+  ></div>
 {/if}

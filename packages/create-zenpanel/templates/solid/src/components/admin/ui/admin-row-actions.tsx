@@ -23,7 +23,7 @@ type ActionButtonProps = {
 
 function ActionButton(props: ActionButtonProps) {
   const enabled = () => Boolean(props.onClick) && !props.pending;
-  const dim = () => (props.size === "md" ? "h-9 w-9" : "h-8 w-8");
+  const dim = () => ("h-10 w-10");
   const iconSize = () => (props.size === "md" ? "h-[18px] w-[18px]" : "h-4 w-4");
   const Icon = props.icon;
 
